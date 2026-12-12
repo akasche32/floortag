@@ -225,7 +225,7 @@ async function checkHighlights(id) {
 // Alle vorgeschlagenen Tore setzen, der Reihe nach; was nicht in die Reihenfolge passt, bleibt offen
 function applyHighlights() {
   const sg = hlSuggestions();
-  if (!sg || !sg.items.length) return;
+  if (!sg || !sg.items.length || sg.mismatch) return;
   const before = { placed: { ...state.placed }, edited: state.syncSource ? state.syncSource.edited : null };
   const byId = new Map(sg.items.map(i => [i.id, i.v]));
   let set = 0, skipped = 0;

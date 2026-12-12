@@ -10,8 +10,14 @@
 export const TAP_LEAD = { calibrated: 12, uncalibrated: 15 };
 // Geschätzter Abstand vom Tor bis zum Antippen am Tablet
 export const TAP_LAG = 4;
-// Geschätzter Versatz zwischen Halle und Bild ohne Kalibrierung (beobachtet 10 bis 30 s)
-export const STREAM_LAG = 20;
+// Versatz ohne Kalibrierung und ohne gesetztes Tor. Gemessen in 58868 und 58879 (12.12.2026, 22 Tore): Tor im Mittel
+// etwa beim Antippen − TAP_LAG (Median −2 s), je Drittel aber verschieden (1. Dr. rund +9, 3. Dr. rund −11 s).
+export const STREAM_LAG = 0;
+// Widersprechen sich gesetzte Tore eines Abschnitts um mehr als so viele Sekunden, passen die Szenen nicht zum Video
+// (in 58868 und 58879 lagen die Abstände innerhalb eines Drittels höchstens 11 s auseinander)
+export const SPREAD_MAX = 30;
+// Spielraum, um den Szenen über das Videoende hinausreichen dürfen, bevor sie als unpassend gelten
+const END_SLACK = 60;
 
 // Zeitpunkt des Antippens je Tor (event_id → Videosekunde), nur wenn die Szenen zu diesem Video gehören
 export function tapTimes(hl, videoId) {
@@ -30,32 +36,70 @@ const median = xs => {
 
 // Vorschläge für die Tore aus dem Saisonmanager.
 // goals: Tore des Spiels ({ event_id, period }), placed/missing: wie im Zustand.
-// Der Versatz kommt aus den schon gesetzten Toren mit Szene (Median), sonst kalibriert 0, unkalibriert STREAM_LAG.
-// Rückgabe null ohne passende Szenen, sonst { calibrated, offset, from, samples, total, items: [{ id, v }] }
-// mit items nur für Tore, die weder gesetzt noch „nicht im Video“ sind.
-export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {} }) {
+// Der Versatz zwischen Halle und Bild springt oft in der Drittelpause (Stream verbindet sich neu, in 58868 um
+// etwa 10 s je Pause), innerhalb eines Drittels ist er ziemlich stabil. Deshalb je Abschnitt: Median der gesetzten
+// Tore im selben Abschnitt, sonst aller gesetzten Tore, sonst kalibriert 0 bzw. unkalibriert STREAM_LAG.
+// Rückgabe null ohne passende Szenen, sonst
+// { calibrated, from, samples, total, uncovered, mismatch, items: [{ id, v, offset, from }] }
+// mit items nur für Tore, die weder gesetzt noch „nicht im Video“ sind. from je Tor: period | other | calibrated | default,
+// insgesamt placed (es gibt gesetzte Tore) | calibrated | default; uncovered = Abschnitte mit offenen Toren,
+// aber ohne eigenes gesetztes Tor (nur, wenn es gesetzte Tore gibt).
+// mismatch: null oder { kind: 'duration', last, duration } (Szenen reichen über das Videoende, z. B. 58962: dem Video
+// fehlen Stücke, die Szenen rechnen mit der Uhrzeit seit Streamstart) bzw. { kind: 'spread', period, spread }
+// (gesetzte Tore eines Abschnitts widersprechen sich um mehr als SPREAD_MAX). duration: Videolänge, 0 = unbekannt.
+export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {}, duration = 0 }) {
   const taps = tapTimes(hl, videoId);
   if (!taps) return null;
   const matched = goals.filter(e => taps[e.event_id] && Math.floor(e.period) === taps[e.event_id].period);
   if (!matched.length) return null;
   const base = e => taps[e.event_id].v - TAP_LAG;
-  const diffs = matched.filter(e => placed[e.event_id] != null && !missing[e.event_id]).map(e => placed[e.event_id] - base(e));
-  const offset = diffs.length ? Math.round(median(diffs) * 10) / 10 : (hl.calibrated ? 0 : STREAM_LAG);
+  const r1 = x => Math.round(x * 10) / 10;
+  const done = matched.filter(e => placed[e.event_id] != null && !missing[e.event_id]);
+  const diffs = done.map(e => ({ p: Math.floor(e.period), d: placed[e.event_id] - base(e) }));
+  const fallback = hl.calibrated ? { offset: 0, from: 'calibrated' } : { offset: STREAM_LAG, from: 'default' };
+  const all = diffs.length ? { offset: r1(median(diffs.map(x => x.d))), from: 'other' } : fallback;
+  const byPeriod = new Map();
+  const offsetFor = p => {
+    if (!byPeriod.has(p)) {
+      const own = diffs.filter(x => x.p === p).map(x => x.d);
+      byPeriod.set(p, own.length ? { offset: r1(median(own)), from: 'period' } : all);
+    }
+    return byPeriod.get(p);
+  };
   const items = matched
     .filter(e => placed[e.event_id] == null && !missing[e.event_id])
-    .map(e => ({ id: e.event_id, v: Math.max(0, Math.round((base(e) + offset) * 10) / 10) }));
+    .map(e => {
+      const o = offsetFor(Math.floor(e.period));
+      return { id: e.event_id, v: Math.max(0, r1(base(e) + o.offset)), offset: o.offset, from: o.from };
+    });
+  let mismatch = null;
+  const last = Math.max(...hl.scenes.filter(sc => sc && Number.isFinite(sc.start)).map(sc => sc.start));
+  if (duration > 0 && last > duration + END_SLACK) mismatch = { kind: 'duration', last, duration };
+  else {
+    for (const p of new Set(diffs.map(x => x.p))) {
+      const ds = diffs.filter(x => x.p === p).map(x => x.d), spread = Math.max(...ds) - Math.min(...ds);
+      if (spread > SPREAD_MAX && (!mismatch || spread > mismatch.spread)) mismatch = { kind: 'spread', period: p, spread: Math.round(spread) };
+    }
+  }
+  const uncovered = diffs.length ? new Set(items.filter(i => i.from === 'other').map(i => Math.floor(matched.find(e => e.event_id === i.id).period))).size : 0;
   return {
-    calibrated: !!hl.calibrated, offset, from: diffs.length ? 'placed' : (hl.calibrated ? 'calibrated' : 'default'),
-    samples: diffs.length, total: matched.length, items
+    calibrated: !!hl.calibrated, from: diffs.length ? 'placed' : fallback.from,
+    samples: diffs.length, total: matched.length, uncovered, mismatch, items
   };
 }
 
 // Text zur Herkunft des Versatzes für die Oberfläche
 export function offsetText(sg) {
   const sec = n => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))} s`;
-  if (sg.from === 'placed') return `Versatz ${sec(sg.offset)} aus ${sg.samples === 1 ? 'deinem gesetzten Tor' : `deinen ${sg.samples} gesetzten Toren`}`;
+  if (sg.from === 'placed') {
+    const offs = [...new Set(sg.items.map(i => Math.round(i.offset)))];
+    const val = offs.length === 1 ? `Versatz ${sec(offs[0])}` : 'Versatz je Drittel';
+    const src = sg.samples === 1 ? 'deinem gesetzten Tor' : `deinen ${sg.samples} gesetzten Toren`;
+    if (!sg.uncovered) return `${val} aus ${src}`;
+    return `${val} aus ${src}; ${sg.uncovered === 1 ? 'im Drittel ohne gesetztes Tor' : 'in Dritteln ohne gesetztes Tor'} nur ungefähr, weil sich der Versatz in der Pause oft ändert – setz dort ${sg.uncovered === 1 ? 'eins' : 'je eins'}`;
+  }
   if (sg.from === 'calibrated') return 'kalibriert, auf wenige Sekunden genau';
-  return `nicht kalibriert, geschätzt ${sec(sg.offset)} Versatz; setz ein Tor selbst, dann passen sich die übrigen an`;
+  return 'nicht kalibriert, nur ungefähr; setz ein Tor pro Drittel selbst, dann passen sich die übrigen an';
 }
 
 // Torszenen über den Proxy; nur für Spiele im Tablet-Modus, sonst gibt es keine

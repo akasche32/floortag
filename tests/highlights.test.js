@@ -1,7 +1,7 @@
 // Tests für Torszenen aus dem Saisonmanager als Sync-Vorschlag
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tapTimes, goalSuggestions, offsetText, TAP_LEAD, TAP_LAG, STREAM_LAG } from '../web/js/highlights.js';
+import { tapTimes, goalSuggestions, offsetText, TAP_LEAD, TAP_LAG, STREAM_LAG, SPREAD_MAX } from '../web/js/highlights.js';
 
 const VIDEO = 'jstvUBMlqoY';
 const hl = (calibrated, scenes) => ({ video_id: VIDEO, calibrated, scenes });
@@ -27,8 +27,7 @@ test('Szenen eines anderen Videos oder ohne Szenen ergeben nichts', () => {
 test('Kalibriert: Tor kurz vor dem Antippen, ohne Versatz', () => {
   const sg = goalSuggestions({ hl: hl(true, scenes), videoId: VIDEO, goals });
   assert.equal(sg.from, 'calibrated');
-  assert.equal(sg.offset, 0);
-  assert.deepEqual(sg.items[0], { id: 1, v: 843 + 12 - TAP_LAG });
+  assert.deepEqual(sg.items[0], { id: 1, v: 843 + 12 - TAP_LAG, offset: 0, from: 'calibrated' });
   assert.equal(sg.items.length, 3);
 });
 
@@ -39,18 +38,37 @@ test('Unkalibriert: Standardversatz, weil das Bild der Halle hinterherläuft', (
 });
 
 test('Gesetzte Tore bestimmen den Versatz für die übrigen (Median)', () => {
-  // Tor 1 liegt 18 s nach der Schätzung ohne Versatz
+  // Tor 1 liegt 18 s nach der Schätzung ohne Versatz; Tor 2 im selben Drittel übernimmt das, Tor 3 im nächsten auch (kein eigenes)
   const placed = { 1: 843 + 15 - TAP_LAG + 18 };
   const sg = goalSuggestions({ hl: hl(false, scenes), videoId: VIDEO, goals, placed });
   assert.equal(sg.from, 'placed');
   assert.equal(sg.samples, 1);
-  assert.equal(sg.offset, 18);
-  assert.deepEqual(sg.items.map(i => i.id), [2, 3]);
+  assert.deepEqual(sg.items.map(i => [i.id, i.offset, i.from]), [[2, 18, 'period'], [3, 18, 'other']]);
   assert.equal(sg.items[0].v, 1132 + 15 - TAP_LAG + 18);
-  // Zwei gesetzte Tore: Median aus beiden
+  assert.equal(sg.uncovered, 1);
+  // Zwei gesetzte Tore im selben Drittel: Median aus beiden, gilt mangels eigener auch im 2. Drittel
   const two = goalSuggestions({ hl: hl(false, scenes), videoId: VIDEO, goals, placed: { ...placed, 2: 1132 + 15 - TAP_LAG + 10 } });
-  assert.equal(two.offset, 14);
+  assert.equal(two.items[0].offset, 14);
   assert.equal(two.total, 3);
+});
+
+test('Versatz je Drittel, weil er sich in der Pause ändert (gemessen in 58868)', () => {
+  const sc = [
+    { event_id: 1, period: 1, start: 1571 }, { event_id: 2, period: 1, start: 1669 },
+    { event_id: 8, period: 2, start: 3329 }, { event_id: 11, period: 2, start: 3948 },
+    { event_id: 19, period: 3, start: 6133 }, { event_id: 20, period: 3, start: 6620 }
+  ];
+  const gs = sc.map(s => ({ event_id: s.event_id, period: s.period }));
+  // je Drittel ein Tor von Hand gesetzt (Messwerte aus dem Video)
+  const placed = { 1: 1584, 8: 3338.5, 19: 6131.4 };
+  const sg = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed });
+  assert.equal(sg.uncovered, 0);
+  const v = Object.fromEntries(sg.items.map(i => [i.id, i.v]));
+  // gemessen: Tor 2 bei 1683,4, Tor 11 bei 3958,5, Tor 20 bei 6618,4 – jeweils höchstens 2 s daneben
+  assert.ok(Math.abs(v[2] - 1683.4) <= 2, `Tor 2: ${v[2]}`);
+  assert.ok(Math.abs(v[11] - 3958.5) <= 2, `Tor 11: ${v[11]}`);
+  assert.ok(Math.abs(v[20] - 6618.4) <= 2, `Tor 20: ${v[20]}`);
+  assert.match(offsetText(sg), /Versatz je Drittel aus deinen 3 gesetzten Toren$/);
 });
 
 test('Ohne Vorschlag: gesetzte und „nicht im Video“ markierte Tore, falscher Abschnitt, unbekannte Tore', () => {
@@ -75,8 +93,38 @@ test('Nie vor dem Videobeginn', () => {
 });
 
 test('Text zur Herkunft des Versatzes', () => {
-  assert.match(offsetText({ from: 'placed', offset: 18, samples: 1 }), /\+18 s aus deinem gesetzten Tor/);
-  assert.match(offsetText({ from: 'placed', offset: -3, samples: 4 }), /−3 s aus deinen 4 gesetzten Toren/);
-  assert.match(offsetText({ from: 'calibrated', offset: 0 }), /kalibriert/);
-  assert.match(offsetText({ from: 'default', offset: 20 }), /nicht kalibriert/);
+  assert.match(offsetText({ from: 'placed', samples: 1, uncovered: 0, items: [{ offset: 18 }] }), /^Versatz \+18 s aus deinem gesetzten Tor$/);
+  assert.match(offsetText({ from: 'placed', samples: 4, uncovered: 0, items: [{ offset: -3 }, { offset: -3.2 }] }), /−3 s aus deinen 4 gesetzten Toren/);
+  assert.match(offsetText({ from: 'placed', samples: 1, uncovered: 1, items: [{ offset: 5 }, { offset: 5 }] }), /im Drittel ohne gesetztes Tor nur ungefähr.*setz dort eins$/);
+  assert.match(offsetText({ from: 'calibrated' }), /kalibriert/);
+  assert.match(offsetText({ from: 'default' }), /nicht kalibriert.*ein Tor pro Drittel/);
+});
+
+test('Szenen über das Videoende hinaus passen nicht zum Video (58962: Video 2:05 h, Szenen bis 2:54 h)', () => {
+  const sc = [{ event_id: 1, period: 1, start: 4167 }, { event_id: 13, period: 3, start: 10446 }];
+  const gs = [{ event_id: 1, period: 1 }, { event_id: 13, period: 3 }];
+  const sg = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, duration: 7518 });
+  assert.deepEqual(sg.mismatch, { kind: 'duration', last: 10446, duration: 7518 });
+  // Videolänge unbekannt (Player noch nicht bereit) oder lang genug: kein Widerspruch
+  assert.equal(goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs }).mismatch, null);
+  assert.equal(goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, duration: 10420 }).mismatch, null);
+});
+
+test('Gesetzte Tore eines Drittels, die sich widersprechen, deuten auf Lücken im Video', () => {
+  const sc = [
+    { event_id: 1, period: 1, start: 1000 }, { event_id: 2, period: 1, start: 2000 },
+    { event_id: 3, period: 1, start: 2500 }, { event_id: 4, period: 2, start: 4000 }
+  ];
+  const gs = sc.map(x => ({ event_id: x.event_id, period: x.period }));
+  const base = x => x.start + 15 - TAP_LAG;
+  // Abweichung innerhalb der Grenze: kein Widerspruch
+  const ok = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: base(sc[0]) + 5, 2: base(sc[1]) + 5 + SPREAD_MAX } });
+  assert.equal(ok.mismatch, null);
+  // Tor 2 liegt 400 s früher als erwartet: Stück fehlt im Video
+  const bad = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: base(sc[0]) + 5, 2: base(sc[1]) - 395 } });
+  assert.deepEqual(bad.mismatch, { kind: 'spread', period: 1, spread: 400 });
+  assert.equal(bad.items.length, 2);
+  // Abweichung zwischen verschiedenen Dritteln ist erlaubt (Versatz springt in der Pause)
+  const periods = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: base(sc[0]) + 20, 4: base(sc[3]) - 20 } });
+  assert.equal(periods.mismatch, null);
 });

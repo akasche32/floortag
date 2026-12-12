@@ -75,13 +75,68 @@ Geprüft über den lokalen Proxy: alle 223 gespielten Spiele der Ligen von Floor
 | FD-Pokal Damen | 2 | 2 | 0 | 0 |
 
 - **Mit Torszenen, kalibriert:** 58845 (Berlin Rockets – Blau-Weiß 96 Schenefeld, 18 Szenen), 58874 (DJK Holzbüttgen – Floor Fighters Chemnitz, 16), 58763 (Floorball BB United – Dümptener Füchse, Damen, 11), 58856 (Berlin Rockets – Floor Fighters Chemnitz, 7).
-- **Mit Torszenen, nicht kalibriert:** 58849, 58868, 58879 (Heimspiele UHC Sparkasse Weißenfels, Herren), 58765, 58773 (Weißenfels, Damen), 58772 (Floorball BB United – MFBC Leipzig, Damen), 58962, 58975 (ESV Ingolstadt Schanzer Ducks). Gute Kandidaten, um `TAP_LAG` und `STREAM_LAG` nachzumessen: 58868 und 58879.
+- **Mit Torszenen, nicht kalibriert:** 58849, 58868, 58879 (Heimspiele UHC Sparkasse Weißenfels, Herren), 58765, 58773 (Weißenfels, Damen), 58772 (Floorball BB United – MFBC Leipzig, Damen), 58962, 58975 (ESV Ingolstadt Schanzer Ducks). 58868 und 58879 sind gemessen (siehe unten).
 - **Tablet, Video bekannt, aber keine Szenen:** 58869 (DJK Holzbüttgen – Unihockey Igels Dresden), kalibriert; vermutlich Tore nicht mit Schüssen verknüpft.
 - **Tablet, Link am Spiel, aber keine Verbandsübertragung:** 58697 (TSV Tollwut Ebersgöns – ETV Piranhhas Hamburg II, 2. FBL Nord/West, YouTube-Livestream), 59663 und 63473 (Weißenfels im Pokal, YouTube), 58971 (USV Halle Saalebiber – FC Rennsteig Avalanche, Twitch).
 - **Tablet ohne Link:** 59662 (Berlin Rockets – Blau-Weiß 96 Schenefeld, Pokal Damen).
 - Das Tablet hängt am **Heimverein**: alle Tablet-Spiele sind Heimspiele von Weißenfels, Berlin Rockets, Holzbüttgen, BB United, Ingolstadt, Ebersgöns oder Halle.
 
 **Folgerung:** Die Spiele mit Vereinsstream sind genau die Lücke, die FloorTag füllen kann. Liefert `detailed_stats` je Schuss `tapped_at`, rechnet FloorTag die Videozeit selbst: Streamstart über die YouTube Data API (`liveStreamingDetails.actualStartTime`, Key nur im Proxy) oder ohne API über einen Anker von Hand (ein gesetztes Tor ergibt den Versatz, wie bei den Live-Tags). Das ist das stärkste Argument für die Anfrage beim Saisonmanager (Punkt 1 oben).
+
+## Messung: Torszenen ohne Kalibrierung (Spiele 58868, 58879 und 58962, 12.12.2026)
+
+Gemessen auf der Live-Seite an der eingeblendeten Spieluhr: Videosekunde, in der die Uhr bei der Torzeit stehen bleibt (auf 1–2 s genau). Spalte „Abstand“ = Tor − Szenenbeginn aus `highlights.json`; das Antippen liegt ohne Kalibrierung bei Szenenbeginn + 15 s.
+
+**Spiel 58868**
+
+| Drittel | Tor (Spielzeit) | Szenenbeginn | Tor im Video | Abstand |
+|---|---|---|---|---|
+| 1 | 12:45 | 1571 | 1584 | +13 |
+| 1 | 13:17 | 1669 | 1683 | +14 |
+| 1 | 13:49 | 1739 | 1760 | +21 |
+| 1 | 14:26 | 1825 | 1844 | +19 |
+| 1 | 16:00 | 2016 | 2035 | +19 |
+| 1 | 19:08 | 2305 | 2324 | +19 |
+| 2 | 4:03 | 3329 | 3338 | +10 |
+| 2 | 9:44 | 3948 | 3958 | +11 |
+| 2 | 10:17 | 4072 | 4078 | +6 |
+| 2 | 15:45 | 4585 | 4594 | +9 |
+| 2 | 19:29 | 5132 | 5140 | +8 |
+| 3 | 3:40 | 6133 | 6131 | −2 |
+| 3 | 8:57 | 6620 | 6618 | −2 |
+
+Nicht messbar: 2. Dr. 19:12 und 3. Dr. 10:33 (Uhr stand schon lange vor der Szene, vermutlich Unterbrechung davor).
+
+**Spiel 58879** (gleiche Halle und gleiche Übertragung)
+
+| Drittel | Tor (Spielzeit) | Szenenbeginn | Tor im Video | Abstand |
+|---|---|---|---|---|
+| 1 | 14:48 | 1838 | 1859,5 | +21,5 |
+| 1 | 17:36 | 2078 | 2099,5 | +21,5 |
+| 1 | 17:51 | 2138 | 2158,5 | +20,5 |
+| 2 | 0:20 | 2969 | 2975,5 | +6,5 |
+| 2 | 14:18 | 4279 | 4274 | −5 (Tor 2 s nach Wiederanpfiff) |
+| 3 | 1:50 | 5461 | 5461,3 | +0,3 |
+| 3 | 5:18 | 5841 | 5841,4 | +0,4 |
+| 3 | 9:55 | 6253 | 6246 | −7 |
+| 3 | 10:56 | 6362 | 6364,3 | +2,3 |
+
+Fehler der Vorschläge (Sekunden, negativ = zu früh), nachgerechnet mit `goalSuggestions`:
+
+| | ohne gesetztes Tor, `STREAM_LAG` 20 | ohne gesetztes Tor, `STREAM_LAG` 0 | je Drittel das erste Tor gesetzt |
+|---|---|---|---|
+| 58868 | +10 bis +33 | −10 bis +13 | −8 bis +3 |
+| 58879 | +10 bis +38 | −10 bis +18 | −2 bis +12 |
+
+
+**Spiel 58962** (ESV Ingolstadt, andere Halle, 2. FBL Süd/Ost): **Szenen passen nicht zum Video.** Das Video ist 2:05 h lang, die Szenen reichen bis 2:54 h (10 446 s). Im Video steht bei 42:30 schon 1:0 im 1. Drittel, bei 55:00 laut Hallenuhr das 2. Drittel bei etwa 7:00 und 1:4, bei 1:25:39 das Spielende 5:5. Laut Szenen liegen zwischen dem 1:0 und dem 1:4 aber 43 Minuten, im Video höchstens 15. Der Versatz wächst also stückweise von rund −28 auf unter −88 Minuten: Dem Video fehlen Teile (vermutlich Abbrüche des Streams, die YouTube nicht aufgezeichnet hat), die Szenen rechnen dagegen mit der Uhrzeit seit Streamstart. Auch die Kapitel des Verbands im Video sind dadurch falsch („Streamstart“ reicht bis über 55:00 hinaus). Einzelne Tore sind deshalb nicht gemessen; ein Versatz je Drittel hilft hier nicht. FloorTag erkennt solche Fälle seit 12.12.2026 (Szenen hinter dem Videoende oder gesetzte Tore eines Drittels mehr als 30 s uneins) und bietet dann nichts zum Setzen an, sondern erklärt, warum.
+
+- Der alte Standard (`STREAM_LAG` 20 s, also Tor = Szenenbeginn + 31 s) lag 10–33 s zu spät.
+- In beiden Spielen dasselbe Muster: 1. Drittel rund +20, 2. Drittel rund +8, 3. Drittel rund 0 s nach Szenenbeginn. Median aller 22 Tore +9,4 s, also etwa Antippen − 6 s. `STREAM_LAG` steht deshalb auf 0 (Tor = Antippen − `TAP_LAG`); ein fester Wert kann die Drift über das Spiel nicht abbilden.
+- Innerhalb eines Drittels streut der Abstand um etwa ±3 s, **zwischen den Dritteln springt er um rund 10 s** (vermutlich verbindet sich der Stream in der Pause neu und baut Rückstand ab). Das Antippen selbst schwankt also wenig, der Versatz Halle–Bild ändert sich.
+- Folgen (umgesetzt 12.12.2026): Versatz je Abschnitt aus den gesetzten Toren im selben Abschnitt (`goalSuggestions` in `highlights.js`), `STREAM_LAG` 0 s (nach beiden Messungen), Hinweis „ein Tor pro Drittel selbst setzen“. Probe in 58868 mit je einem gesetzten Tor pro Drittel (1:0, 6:1, 10:6): im 2. und 3. Drittel höchstens 3 s daneben, im 1. Drittel 1–8 s zu früh, weil ausgerechnet das 1:0 ungewöhnlich früh angetippt wurde (+13 statt meist +19). Mit zwei gesetzten Toren pro Drittel glättet der Median solche Ausreißer; wer genau sein will, setzt im 1. Drittel ein zweites. In 58879 streuen die Tore innerhalb eines Drittels stärker (2. Dr. 11 s, 3. Dr. 9 s); dort bleiben die Vorschläge nach einem gesetzten Tor pro Drittel bis 12 s daneben. Die Vorschläge sparen also das Suchen, „Ansehen“ und Nachjustieren bleiben nötig.
+- Offen: ein kalibriertes Spiel (58845) gegen das Video prüfen, ob `TAP_LAG` 4 s dort stimmt, und ein weiteres Spiel einer anderen Halle mit vollständigem Video (58962 scheidet aus, siehe oben), ob das Drittelmuster nur an der Übertragung in Weißenfels liegt.
+- Für die Live-Erfassung heißt das: Ein Anker je Drittel ist nicht nur bequem, sondern nötig (siehe „Entscheidungen“).
 
 ## Erste Version (MVP)
 

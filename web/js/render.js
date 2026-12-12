@@ -128,22 +128,33 @@ function anchorRows(p) {
 // Vorschläge aus den Torszenen des Saisonmanagers (nur Sync und Analyse, nie in der geteilten Ansicht)
 export function hlSuggestions() {
   if (!ui.highlights || ui.mode === 'view' || state.sharedView || !state.game) return null;
-  return goalSuggestions({ hl: ui.highlights, videoId: state.videoId, goals: events().filter(e => e.event_type === 'goal'), placed: state.placed, missing: state.missing });
+  return goalSuggestions({ hl: ui.highlights, videoId: state.videoId, goals: events().filter(e => e.event_type === 'goal'), placed: state.placed, missing: state.missing, duration: yt.duration() });
 }
 function hlOffer(sg) {
   const n = sg && !ui.hlHidden ? sg.items.length : 0;
   if (!n) return '';
+  const hide = '<button class="btn small quiet" data-act="hlhide">Ausblenden</button>';
+  const m = sg.mismatch;
+  if (m) {
+    const why = m.kind === 'duration'
+      ? `Sie reichen bis ${fmt(m.last)}, das Video ist aber nur ${fmt(m.duration)} lang.`
+      : `Deine gesetzten Tore (${periodTitle(m.period)}) weichen bis zu ${m.spread} s voneinander ab, ein gemeinsamer Versatz passt nicht.`;
+    const what = m.kind === 'duration' ? 'Setz die Tore deshalb von Hand.' : 'Die Szenen kannst du einzeln ansehen, setz die Tore aber von Hand.';
+    return `<li class="events-notice hl-offer"><strong>Torszenen aus dem Saisonmanager passen nicht zu diesem Video</strong>
+    <p>${esc(why)} Vermutlich fehlen dem Video Stücke, etwa durch Abbrüche des Streams, während der Saisonmanager mit der Uhrzeit seit Streamstart rechnet. ${esc(what)}</p>
+    <div class="row">${hide}</div></li>`;
+  }
   return `<li class="events-notice hl-offer"><strong>Torszenen aus dem Saisonmanager</strong>
     <p>Für ${n === 1 ? 'ein Tor' : `${n} Tore`} ohne gesetzte Stelle kennt der Saisonmanager die Szene aus der Tablet-Erfassung (${esc(offsetText(sg))}). Prüf die Stellen danach kurz, besonders ohne Kalibrierung.</p>
     <div class="row"><button class="btn small" data-act="hlapply">${n === 1 ? 'Tor setzen' : `Alle ${n} Tore setzen`}</button>
-    <button class="btn small quiet" data-act="hlhide">Ausblenden</button></div></li>`;
+    ${hide}</div></li>`;
 }
 function hlRow(e, sg) {
   const it = sg && sg.items.find(i => i.id === e.event_id);
-  if (!it) return '';
-  return `<div class="row hl-row"><span class="hint">Saisonmanager-Szene: ${fmt(it.v)}</span>
+  if (!it || (sg.mismatch && sg.mismatch.kind === 'duration')) return '';
+  return `<div class="row hl-row"><span class="hint">Saisonmanager-Szene: ${fmt(it.v)}${sg.mismatch ? ' (passt vermutlich nicht)' : ''}</span>
     <button class="btn small ghost" data-act="hlseek" data-id="${e.event_id}" data-t="${it.v}">Ansehen</button>
-    <button class="btn small ghost" data-act="hlplace" data-id="${e.event_id}" data-t="${it.v}">Dort setzen</button></div>`;
+    ${sg.mismatch ? '' : `<button class="btn small ghost" data-act="hlplace" data-id="${e.event_id}" data-t="${it.v}">Dort setzen</button>`}</div>`;
 }
 
 function renderEvents() {
