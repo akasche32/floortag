@@ -128,7 +128,7 @@ function anchorRows(p) {
 // Vorschläge aus den Torszenen des Saisonmanagers (nur Sync und Analyse, nie in der geteilten Ansicht)
 export function hlSuggestions() {
   if (!ui.highlights || ui.mode === 'view' || state.sharedView || !state.game) return null;
-  return goalSuggestions({ hl: ui.highlights, videoId: state.videoId, goals: events().filter(e => e.event_type === 'goal'), placed: state.placed, missing: state.missing, duration: yt.duration() });
+  return goalSuggestions({ hl: ui.highlights, videoId: state.videoId, goals: events().filter(e => e.event_type === 'goal'), placed: state.placed, missing: state.missing, duration: yt.duration(), fromScenes: ui.hlPlaced || {} });
 }
 // Videozeit eines offenen Tores aus der passenden Saisonmanager-Szene (sonst null). Genauer als die Schätzung über
 // die Spielzeit, weil die Uhr ungleich lange steht (58868: Schätzung bis 160 s daneben, Szene bis 16 s), deshalb
@@ -139,9 +139,12 @@ export function hlTimeFor(e, sg = hlSuggestions()) {
   return it ? it.v : null;
 }
 function hlOffer(sg) {
-  const n = sg && !ui.hlHidden ? sg.items.length : 0;
-  if (!n) return '';
+  if (!sg || ui.hlHidden) return '';
+  const n = sg.items.length, k = sg.sceneIds.length, st = sg.stale.length;
+  if (!n && !k) return '';
+  const tore = x => (x === 1 ? 'ein Tor' : `${x} Tore`);
   const hide = '<button class="btn small quiet" data-act="hlhide">Ausblenden</button>';
+  const reset = k ? `<button class="btn small ghost" data-act="hlreset">${k === 1 ? 'Tor aus Szene zurücknehmen' : `${k} Tore aus Szenen zurücknehmen`}</button>` : '';
   const m = sg.mismatch;
   if (m) {
     const why = m.kind === 'duration'
@@ -150,12 +153,18 @@ function hlOffer(sg) {
     const what = m.kind === 'duration' ? 'Setz die Tore deshalb von Hand.' : 'Die Szenen kannst du einzeln ansehen, setz die Tore aber von Hand.';
     return `<li class="events-notice hl-offer"><strong>Torszenen aus dem Saisonmanager passen nicht zu diesem Video</strong>
     <p>${esc(why)} Vermutlich fehlen dem Video Stücke, etwa durch Abbrüche des Streams, während der Saisonmanager mit der Uhrzeit seit Streamstart rechnet. ${esc(what)}</p>
-    <div class="row">${hide}</div></li>`;
+    <div class="row">${reset}${hide}</div></li>`;
   }
+  const parts = [];
+  if (n) parts.push(`Für ${tore(n)} ohne gesetzte Stelle kennt der Saisonmanager die Szene aus der Tablet-Erfassung.`);
+  if (k) parts.push(`${k === 1 ? 'Ein Tor ist' : `${k} Tore sind`} aus Szenen gesetzt (in der Liste „aus Szene“) und ${k === 1 ? 'zählt' : 'zählen'} nicht für den Versatz. Verschiebst du ${k === 1 ? 'es' : 'eins'}, gilt es als deins.`);
+  if (st) parts.push(`${sg.samples ? 'Nach deinen eigenen Toren' : 'Ohne eigenes gesetztes Tor'} liegen die Szenen für ${tore(st)} davon jetzt woanders.`);
+  const offset = n || st ? ` (${esc(offsetText(sg))})` : '';
   return `<li class="events-notice hl-offer"><strong>Torszenen aus dem Saisonmanager</strong>
-    <p>Für ${n === 1 ? 'ein Tor' : `${n} Tore`} ohne gesetzte Stelle kennt der Saisonmanager die Szene aus der Tablet-Erfassung (${esc(offsetText(sg))}). Prüf die Stellen danach kurz, besonders ohne Kalibrierung.</p>
-    <div class="row"><button class="btn small" data-act="hlapply">${n === 1 ? 'Tor setzen' : `Alle ${n} Tore setzen`}</button>
-    ${hide}</div></li>`;
+    <p>${esc(parts.join(' '))}${offset} Prüf die Stellen danach kurz, besonders ohne Kalibrierung.</p>
+    <div class="row">${n ? `<button class="btn small" data-act="hlapply">${n === 1 ? 'Tor setzen' : `Alle ${n} Tore setzen`}</button>` : ''}
+    ${st ? `<button class="btn small" data-act="hlrefresh">${st === 1 ? 'Tor neu setzen' : `${st} Tore neu setzen`}</button>` : ''}
+    ${reset}${hide}</div></li>`;
 }
 function hlRow(e, sg) {
   const it = sg && sg.items.find(i => i.id === e.event_id);
@@ -178,7 +187,7 @@ function renderEvents() {
   const sg = hlSuggestions();
   $('#events').innerHTML = notice + hlOffer(sg) + evs.map(e => {
     const hv = hlTimeFor(e, sg), d = describe(e), t = hv != null ? hv : timeOf(e), isPlaced = state.placed[e.event_id] != null, isMissing = !!state.missing[e.event_id];
-    const status = isMissing ? ['nicht im Video', 'st-missing'] : isPlaced ? ['gesetzt', 'st-placed'] : hv != null ? ['Saisonmanager', 'st-est'] : t != null ? ['geschätzt', 'st-est'] : ['offen', 'st-open'];
+    const status = isMissing ? ['nicht im Video', 'st-missing'] : isPlaced ? (sg && sg.sceneIds.includes(e.event_id) ? ['aus Szene', 'st-placed'] : ['gesetzt', 'st-placed']) : hv != null ? ['Saisonmanager', 'st-est'] : t != null ? ['geschätzt', 'st-est'] : ['offen', 'st-open'];
     const sel = e.event_id === ui.selectedId;
     let tools = '';
     const editable = ui.mode !== 'view';

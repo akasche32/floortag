@@ -29,7 +29,7 @@ import { ppStartOf, setPpStart } from './ppstart.js';
 import { installShortcuts, gameShortcuts } from './shortcuts.js';
 import { loadVocabulary } from './vocab.js';
 import { installTooltips } from './tooltip.js';
-import { fetchHighlights } from './highlights.js';
+import { fetchHighlights, guessFromScenes } from './highlights.js';
 installTooltips();
 import { setVocabulary, setAnswer, setRaw, clearDescription, PROFILES, nextOpenGoal, getVocabulary } from './goaldesc.js';
 
@@ -201,7 +201,7 @@ async function setVideo(id) {
   state.videoId = id;
   let hadLocal = restoreState();
   ui.published = null; ui.publishOffer = false; ui.pubVersions = null; ui.proposals = null; ui.pubAccess = null;
-  ui.highlights = null; ui.hlHidden = false;
+  ui.highlights = null; ui.hlHidden = false; ui.hlPlaced = {};
   renderAll();
   showVideo(id);
   // Angemeldet: erst den Stand vom Account einmischen, dann Ligalängen und veröffentlichten Sync prüfen,
@@ -222,22 +222,68 @@ async function checkHighlights(id) {
   try { hl = await fetchHighlights(game); } catch (e) { return; } // ohne Szenen wie bisher
   if (!hl || state.game !== game || state.videoId !== id) return;
   ui.highlights = hl;
+  loadHlPlaced(hl);
   renderAll();
 }
-// Alle vorgeschlagenen Tore setzen, der Reihe nach; was nicht in die Reihenfolge passt, bleibt offen
+// Welche Tore aus Szenen gesetzt wurden, merkt sich nur dieser Browser (nicht im Sync, nicht veröffentlicht).
+// Ohne Eintrag (Stand von vor dem 13.12.2026 oder von einem anderen Gerät) einmal aus dem gleichen Versatz erkennen.
+const hlKey = () => `floortag-hl:${state.game.id}:${state.videoId}`;
+function loadHlPlaced(hl) {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(hlKey()) || 'null'); } catch (e) { saved = null; }
+  if (saved && typeof saved === 'object') { ui.hlPlaced = saved; return; }
+  ui.hlPlaced = guessFromScenes({ hl, videoId: state.videoId, goals: events().filter(e => e.event_type === 'goal'), placed: state.placed, missing: state.missing });
+  saveHlPlaced();
+}
+function saveHlPlaced() {
+  if (state.sharedView || !state.game) return;
+  // nur Einträge behalten, die noch an ihrer Stelle liegen; verschobene Tore gelten ab dann als eigene
+  for (const id of Object.keys(ui.hlPlaced)) {
+    const v = state.placed[id];
+    if (v == null || Math.abs(v - ui.hlPlaced[id]) >= 0.05) delete ui.hlPlaced[id];
+  }
+  try { localStorage.setItem(hlKey(), JSON.stringify(ui.hlPlaced)); } catch (e) { /* ohne Speicher nur bis zum Neuladen */ }
+}
+// Tore an die Stellen aus den Szenen setzen, der Reihe nach; was nicht in die Reihenfolge passt, bleibt bzw. wird offen
+function placeFromScenes(list, label) {
+  const before = { placed: { ...state.placed }, hl: { ...ui.hlPlaced }, edited: state.syncSource ? state.syncSource.edited : null };
+  const byId = new Map(list.map(i => [i.id, i.v]));
+  let set = 0, skipped = 0;
+  for (const ev of events().filter(e => byId.has(e.event_id))) {
+    if (place(ev, byId.get(ev.event_id)) != null) { delete state.placed[ev.event_id]; delete ui.hlPlaced[ev.event_id]; skipped++; }
+    else { ui.hlPlaced[ev.event_id] = state.placed[ev.event_id]; set++; }
+  }
+  ui.outOfOrder = null;
+  saveHlPlaced();
+  commit();
+  showToast(`${set === 1 ? 'Ein Tor' : `${set} Tore`} ${label}` + (skipped ? `, ${skipped} passten nicht zwischen die schon gesetzten Stellen und sind offen.` : '.'),
+    ['Rückgängig', () => restoreHl(before)]);
+}
+function restoreHl(before) {
+  state.placed = before.placed; ui.hlPlaced = before.hl;
+  if (state.syncSource && before.edited != null) state.syncSource.edited = before.edited;
+  saveHlPlaced(); save(); renderAll();
+}
 function applyHighlights() {
   const sg = hlSuggestions();
   if (!sg || !sg.items.length || sg.mismatch) return;
-  const before = { placed: { ...state.placed }, edited: state.syncSource ? state.syncSource.edited : null };
-  const byId = new Map(sg.items.map(i => [i.id, i.v]));
-  let set = 0, skipped = 0;
-  for (const ev of events().filter(e => byId.has(e.event_id))) {
-    if (place(ev, byId.get(ev.event_id)) != null) { delete state.placed[ev.event_id]; skipped++; } else set++;
-  }
-  ui.outOfOrder = null;
+  placeFromScenes(sg.items, 'aus dem Saisonmanager gesetzt');
+}
+function refreshHighlights() {
+  const sg = hlSuggestions();
+  if (!sg || !sg.stale.length || sg.mismatch) return;
+  placeFromScenes(sg.stale, 'neu aus den Szenen gesetzt');
+}
+// Aus Szenen gesetzte Tore wieder offen machen (eigene bleiben)
+function resetHighlights() {
+  const sg = hlSuggestions();
+  if (!sg || !sg.sceneIds.length) return;
+  const before = { placed: { ...state.placed }, hl: { ...ui.hlPlaced }, edited: state.syncSource ? state.syncSource.edited : null };
+  for (const id of sg.sceneIds) { delete state.placed[id]; delete ui.hlPlaced[id]; }
+  saveHlPlaced();
   commit();
-  showToast(`${set === 1 ? 'Ein Tor' : `${set} Tore`} aus dem Saisonmanager gesetzt` + (skipped ? `, ${skipped} passten nicht zwischen die schon gesetzten Stellen und bleiben offen.` : '.'),
-    ['Rückgängig', () => { state.placed = before.placed; if (state.syncSource && before.edited != null) state.syncSource.edited = before.edited; save(); renderAll(); }]);
+  const n = sg.sceneIds.length;
+  showToast(`${n === 1 ? 'Ein Tor' : `${n} Tore`} aus Szenen wieder offen.`, ['Rückgängig', () => restoreHl(before)]);
 }
 // Gibt zurück, ob es danach einen eigenen Stand gibt (undefined: nichts geändert oder nicht angemeldet)
 async function pullFromAccount(id, hadBefore) {
@@ -629,6 +675,8 @@ function handleEventAction(e) {
   if (!['select', 'placeback', 'goback', 'link'].includes(b.dataset.act)) ui.jumpFrom = null;
   if (b.dataset.act === 'hlapply') { applyHighlights(); return; }
   if (b.dataset.act === 'hlhide') { ui.hlHidden = true; renderAll(); return; }
+  if (b.dataset.act === 'hlrefresh') { refreshHighlights(); return; }
+  if (b.dataset.act === 'hlreset') { resetHighlights(); return; }
   const ev = findEvent(b.dataset.id); if (!ev) return;
   const t = eventTime(ev);
   switch (b.dataset.act) {
@@ -654,7 +702,10 @@ function handleEventAction(e) {
     case 'goback': if (ui.jumpFrom != null) { yt.seek(ui.jumpFrom); ui.jumpFrom = null; renderAll(); } break;
     case 'setnow': placeEvent(ev, yt.now()); break;
     case 'hlseek': yt.seek(Math.max(0, Number(b.dataset.t) - 5)); renderAll(); break;
-    case 'hlplace': placeEvent(ev, Number(b.dataset.t)); break;
+    case 'hlplace':
+      placeEvent(ev, Number(b.dataset.t));
+      if (state.placed[ev.event_id] === Number(b.dataset.t)) { ui.hlPlaced[ev.event_id] = state.placed[ev.event_id]; saveHlPlaced(); renderAll(); }
+      break;
     case 'fixtime': {
       const o = ui.outOfOrder, input = document.querySelector(`[data-fix-input="${ev.event_id}"]`);
       if (!o || o.id !== ev.event_id) break;

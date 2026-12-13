@@ -18,6 +18,8 @@ export const STREAM_LAG = 0;
 export const SPREAD_MAX = 30;
 // Spielraum, um den Szenen über das Videoende hinausreichen dürfen, bevor sie als unpassend gelten
 const END_SLACK = 60;
+// Ab dieser Abweichung gilt ein aus einer Szene gesetztes Tor als veraltet (Vorschlag liegt jetzt woanders)
+export const STALE_SEC = 1;
 
 // Zeitpunkt des Antippens je Tor (event_id → Videosekunde), nur wenn die Szenen zu diesem Video gehören
 export function tapTimes(hl, videoId) {
@@ -47,14 +49,19 @@ const median = xs => {
 // mismatch: null oder { kind: 'duration', last, duration } (Szenen reichen über das Videoende, z. B. 58962: dem Video
 // fehlen Stücke, die Szenen rechnen mit der Uhrzeit seit Streamstart) bzw. { kind: 'spread', period, spread }
 // (gesetzte Tore eines Abschnitts widersprechen sich um mehr als SPREAD_MAX). duration: Videolänge, 0 = unbekannt.
-export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {}, duration = 0 }) {
+// fromScenes: { event_id: Videosekunde } der Tore, die aus einer Szene gesetzt wurden („Alle Tore setzen“, „Dort setzen“).
+// Liegen sie noch dort (sceneIds), zählen sie nicht als eigene Tore für den Versatz, sonst würden alte Vorschläge
+// den Versatz bestimmen. stale: solche Tore, deren aktueller Vorschlag mehr als STALE_SEC woanders liegt.
+export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {}, duration = 0, fromScenes = {} }) {
   const taps = tapTimes(hl, videoId);
   if (!taps) return null;
   const matched = goals.filter(e => taps[e.event_id] && Math.floor(e.period) === taps[e.event_id].period);
   if (!matched.length) return null;
   const base = e => taps[e.event_id].v - TAP_LAG;
   const r1 = x => Math.round(x * 10) / 10;
-  const done = matched.filter(e => placed[e.event_id] != null && !missing[e.event_id]);
+  const isScene = e => fromScenes[e.event_id] != null && placed[e.event_id] != null && Math.abs(placed[e.event_id] - fromScenes[e.event_id]) < 0.05;
+  const sceneIds = matched.filter(e => isScene(e) && !missing[e.event_id]).map(e => e.event_id);
+  const done = matched.filter(e => placed[e.event_id] != null && !missing[e.event_id] && !isScene(e));
   const diffs = done.map(e => ({ p: Math.floor(e.period), d: placed[e.event_id] - base(e) }));
   const fallback = hl.calibrated ? { offset: 0, from: 'calibrated' } : { offset: STREAM_LAG, from: 'default' };
   const all = diffs.length ? { offset: r1(median(diffs.map(x => x.d))), from: 'other' } : fallback;
@@ -66,12 +73,13 @@ export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {},
     }
     return byPeriod.get(p);
   };
-  const items = matched
-    .filter(e => placed[e.event_id] == null && !missing[e.event_id])
-    .map(e => {
-      const o = offsetFor(Math.floor(e.period));
-      return { id: e.event_id, v: Math.max(0, r1(base(e) + o.offset)), offset: o.offset, from: o.from };
-    });
+  const suggest = e => {
+    const o = offsetFor(Math.floor(e.period));
+    return { id: e.event_id, v: Math.max(0, r1(base(e) + o.offset)), offset: o.offset, from: o.from };
+  };
+  const items = matched.filter(e => placed[e.event_id] == null && !missing[e.event_id]).map(suggest);
+  const stale = matched.filter(e => sceneIds.includes(e.event_id)).map(suggest)
+    .filter(i => Math.abs(i.v - placed[i.id]) > STALE_SEC);
   let mismatch = null;
   const last = Math.max(...hl.scenes.filter(sc => sc && Number.isFinite(sc.start)).map(sc => sc.start));
   if (duration > 0 && last > duration + END_SLACK) mismatch = { kind: 'duration', last, duration };
@@ -82,12 +90,31 @@ export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {},
     }
   }
   const periodOf = id => Math.floor(matched.find(e => e.event_id === id).period);
-  const uncoveredPeriods = diffs.length ? [...new Set(items.filter(i => i.from === 'other').map(i => periodOf(i.id)))].sort((a, b) => a - b) : [];
+  const uncoveredPeriods = diffs.length ? [...new Set([...items, ...stale].filter(i => i.from === 'other').map(i => periodOf(i.id)))].sort((a, b) => a - b) : [];
   const uncovered = uncoveredPeriods.length;
   return {
     calibrated: !!hl.calibrated, from: diffs.length ? 'placed' : fallback.from,
-    samples: diffs.length, total: matched.length, uncovered, uncoveredPeriods, mismatch, items
+    samples: diffs.length, total: matched.length, uncovered, uncoveredPeriods, mismatch, items, sceneIds, stale
   };
+}
+
+// Ältere Stände wissen nicht, welche Tore aus Szenen gesetzt wurden (vor 13.12.2026). „Alle Tore setzen“ gab allen
+// Toren eines Abschnitts denselben Versatz auf die Zehntelsekunde, von Hand gesetzte Tore haben fast nie denselben.
+// Gruppen ab zwei Toren mit gleichem Versatz im selben Abschnitt gelten deshalb als aus Szenen gesetzt.
+// Rückgabe { event_id: Videosekunde } wie fromScenes.
+export function guessFromScenes({ hl, videoId, goals, placed = {}, missing = {} }) {
+  const taps = tapTimes(hl, videoId), out = {};
+  if (!taps) return out;
+  const groups = new Map();
+  for (const e of goals) {
+    const id = e.event_id, tap = taps[id];
+    if (!tap || Math.floor(e.period) !== tap.period || placed[id] == null || missing[id]) continue;
+    const key = `${tap.period}|${Math.round((placed[id] - (tap.v - TAP_LAG)) * 10)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(id);
+  }
+  for (const ids of groups.values()) if (ids.length >= 2) for (const id of ids) out[id] = placed[id];
+  return out;
 }
 
 // „im 2. und 3. Drittel“, „in der Verlängerung“, „im 3. Drittel und in der Verlängerung“
@@ -102,7 +129,7 @@ export function periodsText(ps) {
 export function offsetText(sg) {
   const sec = n => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))} s`;
   if (sg.from === 'placed') {
-    const offs = [...new Set(sg.items.map(i => Math.round(i.offset)))];
+    const offs = [...new Set([...sg.items, ...(sg.stale || [])].map(i => Math.round(i.offset)))];
     const val = offs.length === 1 ? `Versatz ${sec(offs[0])}` : 'Versatz je Drittel';
     const src = sg.samples === 1 ? 'deinem gesetzten Tor' : `deinen ${sg.samples} gesetzten Toren`;
     if (!sg.uncovered) return `${val} aus ${src}`;

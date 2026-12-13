@@ -1,7 +1,7 @@
 // Tests für Torszenen aus dem Saisonmanager als Sync-Vorschlag
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tapTimes, goalSuggestions, offsetText, periodsText, TAP_LEAD, TAP_LAG, STREAM_LAG, SPREAD_MAX } from '../web/js/highlights.js';
+import { tapTimes, goalSuggestions, guessFromScenes, offsetText, periodsText, TAP_LEAD, TAP_LAG, STREAM_LAG, SPREAD_MAX } from '../web/js/highlights.js';
 
 const VIDEO = 'jstvUBMlqoY';
 const hl = (calibrated, scenes) => ({ video_id: VIDEO, calibrated, scenes });
@@ -139,4 +139,41 @@ test('Hinweis nennt die Drittel, in denen noch ein gesetztes Tor fehlt', () => {
   const sg = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: 1015 } });
   assert.deepEqual(sg.uncoveredPeriods, [2, 3]);
   assert.match(offsetText(sg), /im 2\. und 3\. Drittel fehlt noch ein gesetztes Tor.*je eins$/);
+});
+
+test('Aus Szenen gesetzte Tore zählen nicht für den Versatz und werden nach eigenen Toren neu vorgeschlagen', () => {
+  const sc = [{ event_id: 1, period: 1, start: 1000 }, { event_id: 2, period: 1, start: 2000 }, { event_id: 3, period: 1, start: 2500 }];
+  const gs = sc.map(x => ({ event_id: x.event_id, period: x.period }));
+  const base = x => x.start + 15 - TAP_LAG;
+  // alle drei mit altem Standard (+20 s) aus Szenen gesetzt, danach Tor 1 von Hand auf +6 s verschoben
+  const fromScenes = { 1: base(sc[0]) + 20, 2: base(sc[1]) + 20, 3: base(sc[2]) + 20 };
+  const placed = { ...fromScenes, 1: base(sc[0]) + 6 };
+  const sg = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed, fromScenes });
+  assert.deepEqual(sg.sceneIds, [2, 3]);
+  assert.equal(sg.samples, 1);
+  assert.deepEqual(sg.stale.map(i => [i.id, i.v]), [[2, base(sc[1]) + 6], [3, base(sc[2]) + 6]]);
+  assert.equal(sg.items.length, 0);
+  assert.equal(sg.mismatch, null); // alte Szenen-Tore lösen keinen Widerspruch aus
+  // ohne Herkunft wären es drei eigene Tore mit 14 s Unterschied und Median +20
+  const plain = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed });
+  assert.equal(plain.samples, 3);
+  // schon an der aktuellen Stelle: nichts veraltet
+  const fresh = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: base(sc[0]) + 6, 2: base(sc[1]) + 6 }, fromScenes: { 2: base(sc[1]) + 6 } });
+  assert.deepEqual(fresh.sceneIds, [2]);
+  assert.equal(fresh.stale.length, 0);
+});
+
+test('Alte Stände: gleicher Versatz in einem Drittel heißt aus Szenen gesetzt', () => {
+  const sc = [
+    { event_id: 1, period: 1, start: 1000 }, { event_id: 2, period: 1, start: 2000 }, { event_id: 3, period: 1, start: 2500 },
+    { event_id: 4, period: 2, start: 4000 }, { event_id: 5, period: 2, start: 4500 }
+  ];
+  const gs = sc.map(x => ({ event_id: x.event_id, period: x.period }));
+  const base = x => x.start + 15 - TAP_LAG;
+  // Tore 2, 3 mit +20 (Szenen), Tor 1 von Hand +6,3; im 2. Drittel 4 und 5 mit +20 (Szenen)
+  const placed = { 1: base(sc[0]) + 6.3, 2: base(sc[1]) + 20, 3: base(sc[2]) + 20, 4: base(sc[3]) + 20, 5: base(sc[4]) + 20 };
+  const guess = guessFromScenes({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed });
+  assert.deepEqual(Object.keys(guess).map(Number).sort(), [2, 3, 4, 5]);
+  // ein einzelnes Tor mit eigenem Versatz bleibt eigenes
+  assert.deepEqual(guessFromScenes({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: base(sc[0]) + 6.3, 4: base(sc[3]) + 20 } }), {});
 });
