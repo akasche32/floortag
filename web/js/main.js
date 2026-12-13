@@ -233,7 +233,8 @@ function loadHlPlaced(hl) {
   try { saved = JSON.parse(localStorage.getItem(hlKey()) || 'null'); } catch (e) { saved = null; }
   if (saved && typeof saved === 'object') { ui.hlPlaced = saved; return; }
   ui.hlPlaced = guessFromScenes({ hl, videoId: state.videoId, goals: events().filter(e => e.event_type === 'goal'), placed: state.placed, missing: state.missing });
-  saveHlPlaced();
+  // nur merken, wenn etwas erkannt wurde; sonst legt schon das bloße Öffnen einen leeren Eintrag an
+  if (Object.keys(ui.hlPlaced).length) saveHlPlaced();
 }
 function saveHlPlaced() {
   if (state.sharedView || !state.game) return;
