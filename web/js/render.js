@@ -130,6 +130,14 @@ export function hlSuggestions() {
   if (!ui.highlights || ui.mode === 'view' || state.sharedView || !state.game) return null;
   return goalSuggestions({ hl: ui.highlights, videoId: state.videoId, goals: events().filter(e => e.event_type === 'goal'), placed: state.placed, missing: state.missing, duration: yt.duration() });
 }
+// Videozeit eines offenen Tores aus der passenden Saisonmanager-Szene (sonst null). Genauer als die Schätzung über
+// die Spielzeit, weil die Uhr ungleich lange steht (58868: Schätzung bis 160 s daneben, Szene bis 16 s), deshalb
+// Sprungziel und angezeigte Zeit in der Ereignisliste. Kapitel, Export und Statistik bleiben bei timeOf.
+export function hlTimeFor(e, sg = hlSuggestions()) {
+  if (!sg || sg.mismatch || state.placed[e.event_id] != null || state.missing[e.event_id]) return null;
+  const it = sg.items.find(i => i.id === e.event_id);
+  return it ? it.v : null;
+}
 function hlOffer(sg) {
   const n = sg && !ui.hlHidden ? sg.items.length : 0;
   if (!n) return '';
@@ -169,8 +177,8 @@ function renderEvents() {
     : 'Noch kein Sync für dieses Video. Spul zum Anpfiff des 1. Drittels und klick in der Drittelkarte bei „Anpfiff“ auf „Jetzt“. Danach springt ein Klick auf ein Ereignis zur geschätzten Szene.'}</li>`;
   const sg = hlSuggestions();
   $('#events').innerHTML = notice + hlOffer(sg) + evs.map(e => {
-    const d = describe(e), t = timeOf(e), isPlaced = state.placed[e.event_id] != null, isMissing = !!state.missing[e.event_id];
-    const status = isMissing ? ['nicht im Video', 'st-missing'] : isPlaced ? ['gesetzt', 'st-placed'] : t != null ? ['geschätzt', 'st-est'] : ['offen', 'st-open'];
+    const hv = hlTimeFor(e, sg), d = describe(e), t = hv != null ? hv : timeOf(e), isPlaced = state.placed[e.event_id] != null, isMissing = !!state.missing[e.event_id];
+    const status = isMissing ? ['nicht im Video', 'st-missing'] : isPlaced ? ['gesetzt', 'st-placed'] : hv != null ? ['Saisonmanager', 'st-est'] : t != null ? ['geschätzt', 'st-est'] : ['offen', 'st-open'];
     const sel = e.event_id === ui.selectedId;
     let tools = '';
     const editable = ui.mode !== 'view';
@@ -281,8 +289,9 @@ export function renderStrip() {
     const end = st.end != null ? st.end : (suggestEnd(p) || st.start + 300);
     html += `<div class="seg ${st.end == null ? 'open' : ''}" style="left:${pct(st.start)}%;width:${pct(end) - pct(st.start)}%"><span>${esc(periodTitle(p, true))}</span></div>`;
   }
+  const sg = hlSuggestions();
   for (const e of events()) {
-    const t = timeOf(e);
+    const hv = hlTimeFor(e, sg), t = hv != null ? hv : timeOf(e);
     if (t == null) continue;
     const cls = [e.event_type, e.event_team, state.placed[e.event_id] != null ? 'is-placed' : 'is-est', e.event_id === ui.selectedId ? 'sel' : ''].join(' ');
     html += `<button class="pin ${cls}" style="left:${pct(t)}%" data-act="select" data-id="${e.event_id}" title="${esc(describe(e).text)} (${fmt(t)})"></button>`;

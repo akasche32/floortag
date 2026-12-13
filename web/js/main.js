@@ -9,7 +9,7 @@ import { CATALOG, normalizePanel, togglePanelKey, codeOf, addTag, findTag, updat
 import { buildClips, toSportscodeXml, toCsv, toEdl } from './export.js';
 import * as yt from './player.js';
 import { hasConsent, giveConsent, revokeConsent, isRemembered } from './consent.js';
-import { $, hlSuggestions, renderAll, renderMatchline, renderStrip, updateClock, showPlayerMessage } from './render.js';
+import { $, hlSuggestions, hlTimeFor, renderAll, renderMatchline, renderStrip, updateClock, showPlayerMessage } from './render.js';
 import { statsAsTsv } from './stats.js';
 import { teamForHalf, attacksRight, dirPeriodAt, flipDirection, retargetShot, isShot, exportShots, toShotCsv, toShotJson, shotForGoal, createGoalShots } from './shots.js';
 import { fieldToShot, shotToField, clampField, FIELD } from './shotgeo.js';
@@ -72,11 +72,13 @@ renderAll();
 // Torbeschreibung: Profil merkt sich der Browser, das Vokabular kommt aus der festen Kopie in vocab/
 try { const p = localStorage.getItem('floortag:vocab-profile'); if (PROFILES.includes(p)) ui.vocabProfile = p; } catch (e) { /* ignorieren */ }
 loadVocabulary().then(v => { setVocabulary(v); renderAll(); openGoalFromUrl(); }).catch(() => { /* ohne Vokabular keine Torbeschreibung */ });
+// Sprungziel eines Ereignisses: offene Tore mit passender Saisonmanager-Szene dorthin, sonst gesetzt bzw. geschätzt
+function eventTime(ev) { const hv = hlTimeFor(ev); return hv != null ? hv : timeOf(ev); }
 // Tor zum Beschreiben auswählen: Szene ab Vorlauf abspielen, Zeile in den Blick
 function describeGoal(ev) {
   if (!ev) return;
   selectEvent(ev, false);
-  const t = timeOf(ev);
+  const t = eventTime(ev);
   if (t != null && yt.isReady()) { yt.seek(t - state.leadIn); yt.play(); }
 }
 function nextOpenGoalStep() {
@@ -98,7 +100,7 @@ function openGoalFromUrl() {
 // die vorherige Stelle merken, damit man das Ereignis dort setzen kann („Dort setzen“).
 function selectEvent(ev, toggleOff) {
   if (ui.outOfOrder && ui.outOfOrder.id !== ev.event_id) ui.outOfOrder = null;
-  const t = timeOf(ev);
+  const t = eventTime(ev);
   // Ohne Zeit gibt es kein Sprungziel: erklären statt stumm nichts zu tun
   if (t == null && !toggleOff) {
     showToast(state.missing[ev.event_id] ? 'Dieses Ereignis ist als „nicht im Video“ markiert.'
@@ -628,7 +630,7 @@ function handleEventAction(e) {
   if (b.dataset.act === 'hlapply') { applyHighlights(); return; }
   if (b.dataset.act === 'hlhide') { ui.hlHidden = true; renderAll(); return; }
   const ev = findEvent(b.dataset.id); if (!ev) return;
-  const t = timeOf(ev);
+  const t = eventTime(ev);
   switch (b.dataset.act) {
     case 'select':
       selectEvent(ev, ui.selectedId === ev.event_id);

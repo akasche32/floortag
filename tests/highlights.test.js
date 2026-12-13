@@ -1,7 +1,7 @@
 // Tests für Torszenen aus dem Saisonmanager als Sync-Vorschlag
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tapTimes, goalSuggestions, offsetText, TAP_LEAD, TAP_LAG, STREAM_LAG, SPREAD_MAX } from '../web/js/highlights.js';
+import { tapTimes, goalSuggestions, offsetText, periodsText, TAP_LEAD, TAP_LAG, STREAM_LAG, SPREAD_MAX } from '../web/js/highlights.js';
 
 const VIDEO = 'jstvUBMlqoY';
 const hl = (calibrated, scenes) => ({ video_id: VIDEO, calibrated, scenes });
@@ -95,7 +95,7 @@ test('Nie vor dem Videobeginn', () => {
 test('Text zur Herkunft des Versatzes', () => {
   assert.match(offsetText({ from: 'placed', samples: 1, uncovered: 0, items: [{ offset: 18 }] }), /^Versatz \+18 s aus deinem gesetzten Tor$/);
   assert.match(offsetText({ from: 'placed', samples: 4, uncovered: 0, items: [{ offset: -3 }, { offset: -3.2 }] }), /−3 s aus deinen 4 gesetzten Toren/);
-  assert.match(offsetText({ from: 'placed', samples: 1, uncovered: 1, items: [{ offset: 5 }, { offset: 5 }] }), /im Drittel ohne gesetztes Tor nur ungefähr.*setz dort eins$/);
+  assert.match(offsetText({ from: 'placed', samples: 1, uncovered: 1, items: [{ offset: 5 }, { offset: 5 }] }), /in einem Drittel fehlt noch ein gesetztes Tor.*setz dort eins$/);
   assert.match(offsetText({ from: 'calibrated' }), /kalibriert/);
   assert.match(offsetText({ from: 'default' }), /nicht kalibriert.*ein Tor pro Drittel/);
 });
@@ -127,4 +127,16 @@ test('Gesetzte Tore eines Drittels, die sich widersprechen, deuten auf Lücken i
   // Abweichung zwischen verschiedenen Dritteln ist erlaubt (Versatz springt in der Pause)
   const periods = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: base(sc[0]) + 20, 4: base(sc[3]) - 20 } });
   assert.equal(periods.mismatch, null);
+});
+
+test('Hinweis nennt die Drittel, in denen noch ein gesetztes Tor fehlt', () => {
+  assert.equal(periodsText([2]), 'im 2. Drittel');
+  assert.equal(periodsText([2, 3]), 'im 2. und 3. Drittel');
+  assert.equal(periodsText([1, 2, 3]), 'im 1., 2. und 3. Drittel');
+  assert.equal(periodsText([3, 4]), 'im 3. Drittel und in der Verlängerung');
+  const sc = [{ event_id: 1, period: 1, start: 1000 }, { event_id: 2, period: 2, start: 3000 }, { event_id: 3, period: 3, start: 5000 }];
+  const gs = sc.map(x => ({ event_id: x.event_id, period: x.period }));
+  const sg = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: 1015 } });
+  assert.deepEqual(sg.uncoveredPeriods, [2, 3]);
+  assert.match(offsetText(sg), /im 2\. und 3\. Drittel fehlt noch ein gesetztes Tor.*je eins$/);
 });

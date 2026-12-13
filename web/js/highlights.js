@@ -43,7 +43,7 @@ const median = xs => {
 // { calibrated, from, samples, total, uncovered, mismatch, items: [{ id, v, offset, from }] }
 // mit items nur für Tore, die weder gesetzt noch „nicht im Video“ sind. from je Tor: period | other | calibrated | default,
 // insgesamt placed (es gibt gesetzte Tore) | calibrated | default; uncovered = Abschnitte mit offenen Toren,
-// aber ohne eigenes gesetztes Tor (nur, wenn es gesetzte Tore gibt).
+// aber ohne eigenes gesetztes Tor (nur, wenn es gesetzte Tore gibt), uncoveredPeriods = welche.
 // mismatch: null oder { kind: 'duration', last, duration } (Szenen reichen über das Videoende, z. B. 58962: dem Video
 // fehlen Stücke, die Szenen rechnen mit der Uhrzeit seit Streamstart) bzw. { kind: 'spread', period, spread }
 // (gesetzte Tore eines Abschnitts widersprechen sich um mehr als SPREAD_MAX). duration: Videolänge, 0 = unbekannt.
@@ -81,11 +81,21 @@ export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {},
       if (spread > SPREAD_MAX && (!mismatch || spread > mismatch.spread)) mismatch = { kind: 'spread', period: p, spread: Math.round(spread) };
     }
   }
-  const uncovered = diffs.length ? new Set(items.filter(i => i.from === 'other').map(i => Math.floor(matched.find(e => e.event_id === i.id).period))).size : 0;
+  const periodOf = id => Math.floor(matched.find(e => e.event_id === id).period);
+  const uncoveredPeriods = diffs.length ? [...new Set(items.filter(i => i.from === 'other').map(i => periodOf(i.id)))].sort((a, b) => a - b) : [];
+  const uncovered = uncoveredPeriods.length;
   return {
     calibrated: !!hl.calibrated, from: diffs.length ? 'placed' : fallback.from,
-    samples: diffs.length, total: matched.length, uncovered, mismatch, items
+    samples: diffs.length, total: matched.length, uncovered, uncoveredPeriods, mismatch, items
   };
+}
+
+// „im 2. und 3. Drittel“, „in der Verlängerung“, „im 3. Drittel und in der Verlängerung“
+export function periodsText(ps) {
+  const thirds = ps.filter(p => p <= 3), parts = [];
+  if (thirds.length) parts.push(`im ${thirds.map(p => `${p}.`).join(thirds.length === 2 ? ' und ' : ', ').replace(/, (\d\.)$/, ' und $1')} Drittel`);
+  if (ps.some(p => p === 4)) parts.push('in der Verlängerung');
+  return parts.join(' und ');
 }
 
 // Text zur Herkunft des Versatzes für die Oberfläche
@@ -96,7 +106,8 @@ export function offsetText(sg) {
     const val = offs.length === 1 ? `Versatz ${sec(offs[0])}` : 'Versatz je Drittel';
     const src = sg.samples === 1 ? 'deinem gesetzten Tor' : `deinen ${sg.samples} gesetzten Toren`;
     if (!sg.uncovered) return `${val} aus ${src}`;
-    return `${val} aus ${src}; ${sg.uncovered === 1 ? 'im Drittel ohne gesetztes Tor' : 'in Dritteln ohne gesetztes Tor'} nur ungefähr, weil sich der Versatz in der Pause oft ändert – setz dort ${sg.uncovered === 1 ? 'eins' : 'je eins'}`;
+    const where = sg.uncoveredPeriods ? periodsText(sg.uncoveredPeriods) : (sg.uncovered === 1 ? 'in einem Drittel' : 'in mehreren Dritteln');
+    return `${val} aus ${src}; ${where} fehlt noch ein gesetztes Tor, dort nur ungefähr, weil sich der Versatz in der Pause oft ändert – setz dort ${sg.uncovered === 1 ? 'eins' : 'je eins'}`;
   }
   if (sg.from === 'calibrated') return 'kalibriert, auf wenige Sekunden genau';
   return 'nicht kalibriert, nur ungefähr; setz ein Tor pro Drittel selbst, dann passen sich die übrigen an';
