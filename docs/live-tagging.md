@@ -139,7 +139,20 @@ Fehler der Vorschläge (Sekunden, negativ = zu früh), nachgerechnet mit `goalSu
 - In beiden Spielen dasselbe Muster: 1. Drittel rund +20, 2. Drittel rund +8, 3. Drittel rund 0 s nach Szenenbeginn. Median aller 22 Tore +9,4 s, also etwa Antippen − 6 s. `STREAM_LAG` steht deshalb auf 0 (Tor = Antippen − `TAP_LAG`); ein fester Wert kann die Drift über das Spiel nicht abbilden.
 - Innerhalb eines Drittels streut der Abstand um etwa ±3 s, **zwischen den Dritteln springt er um rund 10 s** (vermutlich verbindet sich der Stream in der Pause neu und baut Rückstand ab). Das Antippen selbst schwankt also wenig, der Versatz Halle–Bild ändert sich.
 - Folgen (umgesetzt 12.12.2026): Versatz je Abschnitt aus den gesetzten Toren im selben Abschnitt (`goalSuggestions` in `highlights.js`), `STREAM_LAG` 0 s (nach beiden Messungen), Hinweis „ein Tor pro Drittel selbst setzen“. Probe in 58868 mit je einem gesetzten Tor pro Drittel (1:0, 6:1, 10:6): im 2. und 3. Drittel höchstens 3 s daneben, im 1. Drittel 1–8 s zu früh, weil ausgerechnet das 1:0 ungewöhnlich früh angetippt wurde (+13 statt meist +19). Mit zwei gesetzten Toren pro Drittel glättet der Median solche Ausreißer; wer genau sein will, setzt im 1. Drittel ein zweites. In 58879 streuen die Tore innerhalb eines Drittels stärker (2. Dr. 11 s, 3. Dr. 9 s); dort bleiben die Vorschläge nach einem gesetzten Tor pro Drittel bis 12 s daneben. Die Vorschläge sparen also das Suchen, „Ansehen“ und Nachjustieren bleiben nötig.
-- Offen: ein weiteres Spiel einer anderen Halle mit vollständigem Video (58962 scheidet aus, siehe oben), ob das Drittelmuster nur an der Übertragung in Weißenfels liegt.
+
+**Spiel 58874** (DJK Holzbüttgen, **kalibriert**, andere Halle und Übertragung, gemessen 13.12.2026): Die eingeblendete Uhr springt in Schüben (z. B. 7:27 → 7:39 in 2 s, steht dann 15 s), stoppt aber meist bei der Torzeit; die Werte unten sind aus der Uhr kurz vor dem Tor hochgerechnet und am Bild (Torjubel) geprüft, also etwa ±3 s. Abstand Tor – Szenenbeginn:
+
+| Drittel | Tore (Abstand in s) | Median |
+|---|---|---|
+| 1. | 2:0 +13, 3:0 +4, 4:0 +12, 5:1 +11 (1:0 +34, Ausreißer) | +11,5 |
+| 2. | 6:1 +10, 6:2 +10 (7:2 nicht lesbar, Uhr stand) | +10 |
+| 3. | 8:2 +12, 9:3 +12, 10:3 +12, 10:4 +13, 11:5 +7 (9:2, 11:4 unsicher) | +12 |
+
+- **Kein Sprung zwischen den Dritteln**, anders als in Weißenfels. Das Drittelmuster liegt also an der Übertragung dort, nicht am Verfahren.
+- FloorTag schlägt kalibriert +8 s vor; die Tore liegen im Mittel 3–4 s später. Das Antippen kommt hier also kaum nach dem Tor (rund 0,5 s statt `TAP_LAG` 4 s); in 58845 passte 4 s im Mittel. Ein gesetztes Tor je Drittel gleicht das aus.
+- Das 1:0 liegt 34 s nach Szenenbeginn, das Spiel lief bis dahin sichtbar weiter (Wiederholung ab 1230 s). Vermutlich zu früh angetippt; ein Ausreißer dieser Größe würde in FloorTag den Widerspruch (`SPREAD_MAX` 30 s) knapp auslösen, wenn man genau dieses und ein anderes Tor des Drittels setzt.
+
+- Offen: weitere Hallen ohne Kalibrierung (z. B. 58772, BB United), ob dort der Versatz in der Pause springt; mit 58874 ist geklärt, dass es nicht überall so ist.
 - Für die Live-Erfassung heißt das: Ein Anker je Drittel ist nicht nur bequem, sondern nötig (siehe „Entscheidungen“).
 
 ## Erste Version (MVP)
