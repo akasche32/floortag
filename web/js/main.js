@@ -23,6 +23,7 @@ import { syncGame, schedulePush } from './cloud.js';
 import { mountTeamShare } from './teamsharepanel.js';
 import { mountCommunity } from './communitypanel.js';
 import { mountLivePanel } from './livepanel.js';
+import { hasFeature } from './features.js';
 import { onLocalChange } from './storage.js';
 import { toggleLineupPlayer } from './lineups.js';
 import { sceneUrl, parseScene, parseVideoParam, stripScene, canShareNative } from './scenelink.js';
@@ -315,7 +316,7 @@ const community = mountCommunity($('#community'), {
 });
 // Live-Erfassung (live.html) in die Tags übernehmen (Modus Analyse, nur mit Live-Datei zu diesem Spiel)
 const livePanel = mountLivePanel($('#liveImport'), {
-  current: () => (state.game && !ui.shared && !state.sharedView ? {
+  current: () => (state.game && !ui.shared && !state.sharedView && ui.liveFeature ? {
     gameId: state.game.id, videoId: state.videoId, periods: state.periods, anchors: state.anchors, tags: state.tags, teamShort
   } : null),
   player: { ready: yt.isReady, now: yt.now, seek: yt.seek, duration: yt.duration },
@@ -323,6 +324,8 @@ const livePanel = mountLivePanel($('#liveImport'), {
   applyTags: tags => { state.tags = tags; ui.tagId = null; commitTags(); },
   toast: showToast
 });
+// Beta: Live-Erfassung nur für freigeschaltete Accounts (api/auth.php, lib/user-admin.php)
+hasFeature('live').then(on => { ui.liveFeature = on; livePanel.update(); });
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 // Jede gespeicherte Änderung geht nach kurzer Pause an den Account (nur angemeldet, nie in der geteilten Ansicht).
 // Kam dabei etwas von einem anderen Gerät dazu, den Stand neu laden.

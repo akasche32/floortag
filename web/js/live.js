@@ -2,13 +2,15 @@
 // Während des Spiels tippen, was passiert; gespeichert wird die Uhrzeit des Geräts (Logik in livesync.js).
 // Läuft nach dem ersten Laden eines Spiels ohne Netz weiter: Teamnamen liegen unter floortag-livegame:<Spiel>,
 // die Live-Datei unter floortag-live:<Spiel>, jeder Tipp wird sofort gespeichert.
-// Noch nicht verlinkt; vor dem Deploy kommen Freischaltung, Abgleich über den Account und Service Worker dazu.
+// Nur für freigeschaltete Accounts (Beta, features.js). Später: Abgleich über den Account und Service Worker.
 
 import {
   newLive, newDeviceId, cleanLive, startPeriod, endPeriod, addLiveTag, removeLiveTag, runningPeriod,
   openLivePhase, endLivePhase, livePeriodAt, liveSummary
 } from './livesync.js';
 import { esc } from './format.js';
+import { hasFeature } from './features.js';
+import { rememberReturn } from './account.js';
 
 const $ = s => document.querySelector(s);
 const LIVE_KEY = id => `floortag-live:${id}`;
@@ -272,5 +274,14 @@ window.addEventListener('storage', e => {
 });
 setInterval(() => { if (live) tick(); }, 1000);
 
-const id = new URLSearchParams(location.search).get('spiel');
-if (id && /^\d+$/.test(id)) open(Number(id)); else showPick();
+// Beta: nur für freigeschaltete Accounts. Ohne Netz gilt die zuletzt gemeldete Freischaltung (features.js).
+async function start() {
+  if (!(await hasFeature('live'))) {
+    $('#liveGate').hidden = false;
+    $('#gateLogin').addEventListener('click', () => rememberReturn(location.href));
+    return;
+  }
+  const id = new URLSearchParams(location.search).get('spiel');
+  if (id && /^\d+$/.test(id)) open(Number(id)); else showPick();
+}
+start();

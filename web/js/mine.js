@@ -106,9 +106,19 @@ function privateHtml() {
   </section>`;
 }
 
+// Beta: Einstieg in die Live-Erfassung, nur für freigeschaltete Accounts (lib/user-admin.php)
+function liveHtml() {
+  if (!view.user || !(view.user.features || []).includes('live')) return '';
+  return `<section class="team-card">
+    <div class="team-head"><h2>Live erfassen <span class="note">Beta</span></h2></div>
+    <p class="note">Tipp während des Spiels auf dem Handy, was passiert. Danach übernimmst du die Tags in der Spielansicht (Modus Analyse) und richtest sie am Video aus.</p>
+    <div class="acc-actions"><a class="btn small" href="live.html">Live erfassen</a></div>
+  </section>`;
+}
+
 function render() {
   if (view.user === undefined) return;
-  body.innerHTML = `<h1>Mein FloorTag</h1>${favsHtml()}${teamsHtml()}${privateHtml()}`;
+  body.innerHTML = `<h1>Mein FloorTag</h1>${liveHtml()}${favsHtml()}${teamsHtml()}${privateHtml()}`;
 }
 
 body.addEventListener('click', e => {

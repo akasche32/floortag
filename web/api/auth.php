@@ -2,7 +2,8 @@
 /**
  * FloorTag – Anmeldung per Link in der E-Mail (Logik in lib/auth.php)
  *
- * GET  api/auth.php                                  → { user: { email, created } | null }
+ * GET  api/auth.php                                  → { user: { id, email, created, features } | null }
+ *                                                       features: freigeschaltete Funktionen (lib/features.php), z. B. ["live"]
  * POST api/auth.php { action: "request", email }     → { ok: true }   Mail mit Link anfordern (Antwort immer gleich,
  *                                                       ob es die Adresse schon gibt oder nicht)
  * POST api/auth.php { action: "verify", code }       → { user }       Code aus dem Link einlösen, setzt das Session-Cookie
@@ -27,6 +28,7 @@
 require_once __DIR__ . '/lib/auth.php';
 require_once __DIR__ . '/lib/mail.php';
 require_once __DIR__ . '/lib/passkeys.php';
+require_once __DIR__ . '/lib/features.php';
 
 const SESSION_COOKIE = 'ft_session';
 
@@ -43,8 +45,12 @@ function set_session_cookie(string $value, int $expires): void {
     setcookie(SESSION_COOKIE, $value, ['expires' => $expires, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
         'httponly' => true, 'samesite' => 'Lax']);
 }
-// Was die Seite über den Account erfährt: id (nur zum Zuordnen der Abgleich-Basen in cloud.js), Adresse, Anlagedatum
-function public_user(?array $u): ?array { return $u ? ['id' => (int) $u['id'], 'email' => $u['email'], 'created' => $u['created']] : null; }
+// Was die Seite über den Account erfährt: id (nur zum Zuordnen der Abgleich-Basen in cloud.js), Adresse, Anlagedatum,
+// freigeschaltete Funktionen (Beta)
+function public_user(?array $u): ?array {
+    global $db;
+    return $u ? ['id' => (int) $u['id'], 'email' => $u['email'], 'created' => $u['created'], 'features' => ft_features($db, (int) $u['id'])] : null;
+}
 
 try {
     $db = ft_db();

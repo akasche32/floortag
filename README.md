@@ -69,6 +69,18 @@ Das Skript lädt nur ausdrücklich genannte Dateien, löscht nichts und lehnt `c
    - `https://tag.floorballdashboard.app/api/lib/db.php` liefert 403.
    - `https://tag.floorballdashboard.app/api/status.php` liefert `{"ok":true,"database":"ok","schema":…}`. Der Aufruf bringt das Datenbankschema auf den neuesten Stand, deshalb nach jedem Deploy einmal öffnen.
 
+Funktionen in der Beta (bisher die Live-Erfassung) schaltet der Betreiber je Account frei, per SSH im Ordner `api/`. Der Account muss sich vorher einmal angemeldet haben:
+
+```bash
+php lib/user-admin.php grant adresse@example.org live
+```
+
+```bash
+php lib/user-admin.php list
+```
+
+Zurücknehmen mit `revoke` statt `grant`.
+
 Daten: Saisonmanager / Floorball Deutschland
 
 ## Lizenz

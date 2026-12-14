@@ -59,5 +59,6 @@ export const ui = {
   highlights: null,    // Torszenen aus dem Saisonmanager (Tablet-Modus) zum geladenen Spiel, siehe highlights.js
   hlHidden: false,     // Hinweis auf die Torszenen für dieses Video ausgeblendet (nicht gespeichert)
   hlPlaced: {},        // aus Szenen gesetzte Tore { event_id: Videosekunde }, gemerkt unter floortag-hl:<Spiel>:<Video>
-  shotPrivacy: 'names' // Spieler im Schuss-Export: names | pseudonym | none
+  shotPrivacy: 'names', // Spieler im Schuss-Export: names | pseudonym | none
+  liveFeature: false    // Live-Erfassung für diesen Account freigeschaltet (Beta, features.js)
 };

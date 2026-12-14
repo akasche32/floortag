@@ -2,7 +2,7 @@
 // Holt die Live-Datei des Spiels (live.html, gespeichert unter floortag-live:<Spiel>, oder als Datei geladen),
 // rechnet sie je Drittel über den Drittelbeginn im Sync in Videozeit um (livesync.js) und übernimmt sie in die Tags.
 // Fehlt ein Drittelbeginn, setzt „Jetzt setzen“ ihn im Sync an der aktuellen Videostelle (wie die Drittelleiste).
-// Sichtbar, solange es zum Spiel eine Live-Datei gibt; vor dem Deploy kommt die Freischaltung für Beta-Accounts dazu.
+// Nur für freigeschaltete Accounts (Beta, features.js); ohne Live-Datei mit Verweis auf live.html und „Live-Datei laden“.
 import { cleanLive, liveToTags, applyLiveTags, suggestStarts, livePeriodAt, appliedFine } from './livesync.js';
 import { esc, fmt } from './format.js';
 
@@ -44,8 +44,17 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
     const cur = current();
     if (!cur) { section.hidden = true; return; }
     load(cur);
-    section.hidden = !live || !live.tags.length;
-    if (!section.hidden) panel.innerHTML = render(cur);
+    section.hidden = false;
+    panel.innerHTML = live && live.tags.length ? render(cur) : renderEmpty(cur);
+  }
+
+  // Noch keine Live-Datei zu diesem Spiel in diesem Browser
+  function renderEmpty(cur) {
+    return `<p class="note">Während des Spiels tippst du auf dem Handy, was passiert: Schüsse, Bullys, Ballgewinne, Torhüter raus.`
+      + ` Danach richtest du die Tags hier am Video aus.</p>`
+      + `<div class="export-actions"><a class="btn" href="live.html?spiel=${encodeURIComponent(cur.gameId)}">Live erfassen</a>`
+      + `<label class="btn ghost file-btn">Live-Datei laden<input type="file" data-live-file accept=".json,application/json"></label></div>`
+      + `<p class="note">Live erfasst auf einem anderen Gerät oder in der Home-Bildschirm-App? Sichere dort unter „Liste“ die Live-Datei und lade sie hier.</p>`;
   }
 
   function compute(cur) {

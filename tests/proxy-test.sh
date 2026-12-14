@@ -223,6 +223,16 @@ auth "Anmeldung: Code einlösen"            200 "{\"action\":\"verify\",\"code\"
 grep -i '^set-cookie: ft_session=' "$TMP/h" | grep -qi 'httponly' && grep -i '^set-cookie: ft_session=' "$TMP/h" | grep -qi 'samesite=lax' \
   && echo "ok    Session-Cookie HttpOnly und SameSite=Lax" || { echo "FEHLER Cookie $(grep -i set-cookie "$TMP/h")"; FAILS=$((FAILS+1)); }
 [[ $(me) == test@example.org ]] && echo "ok    Angemeldet, Adresse klein geschrieben" || { echo "FEHLER nicht angemeldet $(cat "$TMP/body")"; FAILS=$((FAILS+1)); }
+# Freischaltung (lib/user-admin.php per SSH): auth.php meldet die Funktionen mit
+[[ $(curl -s -b "$JAR" "http://127.0.0.1:$PX/api/auth.php" | python3 -I -c "import json,sys;print(json.load(sys.stdin)['user']['features'])") == "[]" ]] \
+  && echo "ok    Freischaltung: zunächst keine Funktionen" || { echo "FEHLER Funktionen"; FAILS=$((FAILS+1)); }
+ADMIN() { FT_DB_DSN="sqlite:$TMP/floortag.sqlite" php web/api/lib/user-admin.php "$@" 2>&1; }
+ADMIN grant nie@example.org live | grep -q "Kein Account" && echo "ok    Freischaltung: unbekannte Adresse abgelehnt" || { echo "FEHLER unbekannte Adresse"; FAILS=$((FAILS+1)); }
+ADMIN grant Test@Example.org live | grep -qx "„live“ für Test@Example.org freigeschaltet." && ADMIN list | grep -q "live  test@example.org" \
+  && [[ $(curl -s -b "$JAR" "http://127.0.0.1:$PX/api/auth.php" | python3 -I -c "import json,sys;print(json.load(sys.stdin)['user']['features'])") == "['live']" ]] \
+  && echo "ok    Freischaltung: live freigeschaltet und von auth.php gemeldet" || { echo "FEHLER Freischalten $(ADMIN list)"; FAILS=$((FAILS+1)); }
+ADMIN grant test@example.org fliegen | grep -q "Unbekannte Funktion" && echo "ok    Freischaltung: unbekannte Funktion abgelehnt" || { echo "FEHLER unbekannte Funktion"; FAILS=$((FAILS+1)); }
+curl -s "http://127.0.0.1:$PX/api/lib/user-admin.php" -o /dev/null -w '%{http_code}' | grep -q 404 && echo "ok    Verwaltungsskript nicht über HTTP" || { echo "FEHLER Verwaltungsskript über HTTP"; FAILS=$((FAILS+1)); }
 auth "Anmeldung: Code ein zweites Mal"     400 "{\"action\":\"verify\",\"code\":\"$CODE\"}"
 auth "Anmeldung: zweite Mail"              200 '{"action":"request","email":"test@example.org"}'
 auth "Anmeldung: dritte Mail"              200 '{"action":"request","email":"test@example.org"}'

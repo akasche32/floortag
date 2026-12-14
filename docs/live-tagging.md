@@ -12,6 +12,10 @@ Noch nicht umgesetzt. Idee: Während des Spiels werden auf dem Handy Ereignisse 
 
 ## Freischaltung für Beta-Tester
 
+**Gebaut 14.12.2026 (Schritt 4a):** Migration 13 mit Tabelle `user_features` (Account, Funktion, Datum), Logik in `web/api/lib/features.php` (`FT_FEATURES = ['live']`, `ft_features`, `ft_has_feature`, `ft_feature_grant`/`_revoke`/`_list`), Verwaltung per SSH im Ordner `api/`: `php lib/user-admin.php grant <Adresse> live | revoke <Adresse> live | list` (der Account muss existieren, also sich einmal angemeldet haben). `api/auth.php` liefert `features` am Account mit; fällt mit dem Account weg. In der Oberfläche `web/js/features.js` (`hasFeature`): Die Liste wird unter `floortag-features` gemerkt und gilt, wenn der Server nicht erreichbar ist (Halle ohne Netz); antwortet er, gilt seine Antwort, abgemeldet heißt keine. Freigeschaltet: `live.html` (sonst Hinweis mit „Anmelden“), Bereich „Live-Erfassung übernehmen“ immer im Modus Analyse (ohne Live-Datei mit „Live erfassen“ und „Live-Datei laden“), Block „Live erfassen (Beta)“ auf `mein.html`. Tests in `npm run test:db`, `npm run test:proxy` und `tests/features.test.js`; im eingebauten Browser mit einem Account geprüft (gesperrt, freischalten, zurücknehmen). Der Start ohne Netz lässt sich erst mit dem Service Worker echt prüfen. Gewählt: Freischaltung je Account, nicht je Team.
+
+Ursprünglicher Plan:
+
 - Die Live-Erfassung gibt es zuerst nur für freigeschaltete Accounts. Bisher kennt das Backend nur Rollen im Team (`trainer`, `member`), keine Rechte am Account.
 - Vorschlag: Tabelle `user_features` (Account, Funktion wie `live`, Datum; neue Migration), Verwaltung durch den Betreiber per SSH wie bei der Community (`php lib/user-admin.php grant <Adresse> live | revoke … | list`). `api/auth.php` liefert die freigeschalteten Funktionen mit (`features: ['live']`), die Oberfläche zeigt Einstieg und Live-Seite nur dann.
 - Alternative: Freischaltung je Team, dann bekommen alle Mitglieder eines Beta-Teams die Funktion. Bequemer für Vereine, aber weniger genau. Beides lässt sich kombinieren (Account oder eines seiner Teams).

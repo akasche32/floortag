@@ -16,6 +16,7 @@ require __DIR__ . '/../web/api/lib/community.php';
 require __DIR__ . '/../web/api/lib/mail.php';
 require __DIR__ . '/../web/api/lib/passkeys.php';
 require __DIR__ . '/../web/api/lib/favorites.php';
+require __DIR__ . '/../web/api/lib/features.php';
 
 $fails = 0;
 function check(string $name, bool $ok, string $detail = ''): void {
@@ -604,6 +605,25 @@ try {
     check('Mehr als ' . FAVS_MAX . ' Sterne: abgelehnt, nichts geändert', $fvErr(fn() => ft_favs_apply($db, $fu, $many, [])) === 409 && count(ft_favs_list($db, $fu)) === 2);
     ft_delete_user($db, $fu); ft_delete_user($db, $fu2);
     check('Account löschen nimmt die Sterne mit', (int) $db->query('SELECT COUNT(*) FROM favorites')->fetchColumn() === 0);
+
+    // ===== Freischaltung (lib/features.php) =====
+    $ftErr = function (callable $f): ?string { try { $f(); return null; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
+    ft_login_request($db, 'beta@example.org', $send, 'x');
+    preg_match('/#code=([\w-]+)/', end($sentMails)[2], $bm);
+    $bu = ft_login_verify($db, $bm[1])['user']['id'];
+    check('Freischaltung: zunächst nichts', ft_features($db, $bu) === [] && !ft_has_feature($db, $bu, 'live'));
+    check('Freischaltung: live für die Adresse (Groß- und Kleinschreibung egal), zweimal ändert nichts',
+        ft_feature_grant($db, ' Beta@Example.org', 'live') === true && ft_feature_grant($db, 'beta@example.org', 'live') === false
+        && ft_features($db, $bu) === ['live'] && ft_feature_list($db)[0]['email'] === 'beta@example.org');
+    check('Freischaltung: unbekannte Funktion bzw. Adresse abgelehnt', str_contains((string) $ftErr(fn() => ft_feature_grant($db, 'beta@example.org', 'fliegen')), 'Unbekannte')
+        && str_contains((string) $ftErr(fn() => ft_feature_grant($db, 'nie@example.org', 'live')), 'Kein Account'));
+    $db->prepare('INSERT INTO user_features (user_id, feature, created) VALUES (?, ?, ?)')->execute([$bu, 'alt', ft_now()]);
+    check('Freischaltung: nicht mehr bekannte Funktionen werden nicht gemeldet', ft_features($db, $bu) === ['live']);
+    check('Freischaltung zurücknehmen', ft_feature_revoke($db, 'beta@example.org', 'live') === true && ft_features($db, $bu) === []
+        && ft_feature_revoke($db, 'beta@example.org', 'live') === false);
+    ft_feature_grant($db, 'beta@example.org', 'live');
+    ft_delete_user($db, $bu);
+    check('Account löschen nimmt die Freischaltungen mit', (int) $db->query('SELECT COUNT(*) FROM user_features')->fetchColumn() === 0);
 
     // ===== Mail (lib/mail.php) =====
     $msg = ft_mail_message('noreply@example.org', 'a@b.de', 'Anmelden bei FloorTag', "Zeile 1\n.Punkt\nÄ", 0);

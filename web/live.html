@@ -21,12 +21,19 @@
 <script type="module" src="js/live.js"></script>
 </head>
 <body data-page="live" class="live-page">
-<!-- Live-Erfassung während des Spiels (Plan: docs/live-tagging.md). Noch nicht verlinkt und nur in der Beta. -->
+<!-- Live-Erfassung während des Spiels (Plan: docs/live-tagging.md). Nur für freigeschaltete Accounts (Beta). -->
 
 <header class="live-top">
   <a class="brand brand-link" href="./">FloorTag</a>
   <span id="liveMatch" class="live-match">Live erfassen</span>
 </header>
+
+<!-- Nur für freigeschaltete Accounts (Beta) -->
+<section id="liveGate" class="live-pick" hidden>
+  <h1>Live erfassen</h1>
+  <p>Die Live-Erfassung ist in der Beta und nur für freigeschaltete Accounts da. Melde dich mit deinem Account an. Ist er noch nicht freigeschaltet, frag beim FloorTag-Team nach.</p>
+  <p><a id="gateLogin" class="btn" href="anmelden.html">Anmelden</a></p>
+</section>
 
 <!-- Spiel wählen -->
 <section id="livePick" class="live-pick" hidden>

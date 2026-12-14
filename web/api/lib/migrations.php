@@ -314,5 +314,17 @@ function ft_migrations(): array {
                 FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
             ){table}'));
         },
+
+        // 13: Funktionen in der Beta nur für freigeschaltete Accounts (z. B. „live“ für die Live-Erfassung).
+        // Verwaltet vom Betreiber per SSH (lib/user-admin.php), fällt mit dem Account weg.
+        13 => function (PDO $db): void {
+            $db->exec(ft_ddl($db, 'CREATE TABLE user_features (
+                user_id {ref} NOT NULL,
+                feature VARCHAR(20){bin} NOT NULL,
+                created VARCHAR(20) NOT NULL,
+                PRIMARY KEY (user_id, feature),
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            ){table}'));
+        },
     ];
 }
