@@ -2,7 +2,7 @@
 // Während des Spiels tippen, was passiert; gespeichert wird die Uhrzeit des Geräts (Logik in livesync.js).
 // Läuft nach dem ersten Laden eines Spiels ohne Netz weiter: Teamnamen liegen unter floortag-livegame:<Spiel>,
 // die Live-Datei unter floortag-live:<Spiel>, jeder Tipp wird sofort gespeichert.
-// Nur für freigeschaltete Accounts (Beta, features.js). Später: Abgleich über den Account und Service Worker.
+// Nur für freigeschaltete Accounts (Beta, features.js). Abgleich mit dem Account über livestore.js, ohne Netz über live-sw.js.
 
 import {
   newLive, newDeviceId, cleanLive, startPeriod, endPeriod, addLiveTag, removeLiveTag, runningPeriod,
@@ -321,6 +321,11 @@ window.addEventListener('storage', e => {
   if (game && e.key === LIVE_KEY(game.id)) { live = cleanLive(readJson(e.key)) || live; undo = []; render(); }
 });
 setInterval(() => { if (live) tick(); }, 1000);
+
+// Ohne Netz starten: Service Worker nur für diese Seite (live-sw.js). Fehlt die Unterstützung, geht alles wie bisher.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('live-sw.js', { scope: './live.html' }).catch(() => { /* z. B. ohne HTTPS */ });
+}
 
 // Beta: nur für freigeschaltete Accounts. Ohne Netz gilt die zuletzt gemeldete Freischaltung (features.js).
 async function start() {
