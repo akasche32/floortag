@@ -194,6 +194,16 @@ Fehler der Vorschläge (Sekunden, negativ = zu früh), nachgerechnet mit `goalSu
 
 **Folge (umgesetzt 14.12.2026):** `TAP_LAG` gilt jetzt getrennt: kalibriert 1 s (Tor = Szenenbeginn + 11 s), ohne Kalibrierung weiter 4 s. Grundlage sind 58874 und 58763 (Median je +11,5 s) und 58845 (grob +9 s). In 58763 liegen damit alle normalen Tore ohne eigenes gesetztes Tor höchstens 3 s daneben (vorher 2–6 s zu früh), in 58845 im Mittel etwa 2 s zu spät (einzelne Tore dort bis 7 s). Ohne Kalibrierung streut der Versatz Halle–Bild zwischen den Spielen zu stark (58772 rund +20 s, Weißenfels mit Sprüngen), dort hilft ein anderer fester Wert nicht.
 
+**Versatz aus dem nächsten gesetzten Tor statt Median des Drittels? Geprüft 14.12.2026, verworfen.** Mit den gemessenen Toren aus 58763, 58849, 58868 und 58879 nachgerechnet (mittlerer / größter Fehler der übrigen Tore in s):
+
+| Gesetzt | Median des Drittels (bisher) | nächstes gesetztes Tor | zwischen den Nachbarn interpoliert |
+|---|---|---|---|
+| erstes je Drittel | 5,0 / 27 | 5,0 / 27 | 5,0 / 27 |
+| jedes zweite | **3,7 / 16** | 6,4 / 30 | 6,5 / 26 |
+| erstes und letztes je Drittel | **5,0 / 24** | 5,6 / 30 | 5,3 / 26 |
+
+Der Median ist robuster: Ein spät angetipptes oder ungewöhnliches Tor zieht beim nächsten Nachbarn die Vorschläge in seiner Umgebung voll mit, im Median fällt es heraus. Sprünge mitten im Drittel wie in 58849 sind seltener als solche Ausreißer. `goalSuggestions` bleibt beim Median je Drittel.
+
 - Für die Live-Erfassung heißt das: Ein Anker je Drittel ist nicht nur bequem, sondern nötig (siehe „Entscheidungen“).
 
 ## Erste Version (MVP)
