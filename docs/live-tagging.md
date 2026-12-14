@@ -226,7 +226,17 @@ Reihenfolge: zuerst die gemeinsame Oberfläche als Relive im Video (siehe oben),
 - Jeder Tag wird sofort gespeichert (`floortag-live:<Spiel>`), Absturz oder Neuladen dürfen nichts kosten.
 - Bildschirm bleibt an (Screen Wake Lock API).
 
-### Datenmodell (Entwurf)
+### Datenmodell und Abgleich (Schritt 1, gebaut 14.12.2026)
+
+Umgesetzt in `web/js/livesync.js` (ohne DOM, Tests `tests/livesync.test.js`), noch ohne Oberfläche:
+
+- **Erfassen:** `newLive`, `startPeriod` (Anpfiff, beendet einen laufenden Abschnitt; ein zweiter Anpfiff desselben Abschnitts korrigiert ihn), `endPeriod`, `addLiveTag` (nur `LIVE_KEYS`: Schuss mit Ergebnis, Bully mit Gewinner, Ballgewinn, Torhüter raus als Phase), `endLivePhase`, `undoLast`, `removeLiveTag`. Jede Funktion gibt eine neue Live-Datei zurück. Tag-IDs `l1`, `l2` … laufen über `seq` weiter, auch nach „Rückgängig“.
+- **Prüfen:** `cleanLive` lässt nur bekannte Felder durch (für Speicher, Datei und Account).
+- **Abgleich:** `liveToTags` rechnet je Abschnitt Videozeit = Uhrzeit − Anpfiff + Drittelbeginn (aus dem Sync oder von Hand, `starts`) + Feinversatz. Tags in Pausen, ohne Drittelbeginn, vor oder hinter dem Video bzw. außerhalb der Drittelgrenzen im Sync werden gemeldet (`skipped`), nicht verschoben. Warnungen: Drittel live und im Video mehr als 5 s verschieden lang (Hinweis auf Schnitt oder Streamlücke), freie Anker im Abschnitt. Torhüter raus, die erst in der Pause beendet wird, gilt bis zur Drittelgrenze.
+- **Übernehmen:** `applyLiveTags` ist wiederholbar. Tags tragen die ID `L<Gerät>-<Live-ID>`; schon übernommene werden in Zeit und Ende nachgezogen, Nachgetragenes (Spieler, Ort, Kommentar) bleibt. Neue laufen über `mergeTagLayer`, ein eigener Tag mit gleichem Code und Team höchstens 1 s daneben gilt als derselbe.
+- Abweichend vom Entwurf: `seq` als Zähler für die IDs; Strafe, Auszeit und „Szene merken“ sind noch nicht dabei.
+
+Ursprünglicher Entwurf:
 
 ```js
 {
