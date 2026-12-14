@@ -75,7 +75,7 @@ Geprüft über den lokalen Proxy: alle 223 gespielten Spiele der Ligen von Floor
 | FD-Pokal Damen | 2 | 2 | 0 | 0 |
 
 - **Mit Torszenen, kalibriert:** 58845 (Berlin Rockets – Blau-Weiß 96 Schenefeld, 18 Szenen), 58874 (DJK Holzbüttgen – Floor Fighters Chemnitz, 16), 58763 (Floorball BB United – Dümptener Füchse, Damen, 11), 58856 (Berlin Rockets – Floor Fighters Chemnitz, 7).
-- **Mit Torszenen, nicht kalibriert:** 58849, 58868, 58879 (Heimspiele UHC Sparkasse Weißenfels, Herren), 58765, 58773 (Weißenfels, Damen), 58772 (Floorball BB United – MFBC Leipzig, Damen), 58962, 58975 (ESV Ingolstadt Schanzer Ducks). 58868 und 58879 sind gemessen (siehe unten).
+- **Mit Torszenen, nicht kalibriert:** 58849, 58868, 58879 (Heimspiele UHC Sparkasse Weißenfels, Herren), 58765, 58773 (Weißenfels, Damen), 58772 (Floorball BB United – MFBC Leipzig, Damen), 58962, 58975 (ESV Ingolstadt Schanzer Ducks). 58772, 58868 und 58879 sind gemessen (siehe unten).
 - **Tablet, Video bekannt, aber keine Szenen:** 58869 (DJK Holzbüttgen – Unihockey Igels Dresden), kalibriert; vermutlich Tore nicht mit Schüssen verknüpft.
 - **Tablet, Link am Spiel, aber keine Verbandsübertragung:** 58697 (TSV Tollwut Ebersgöns – ETV Piranhhas Hamburg II, 2. FBL Nord/West, YouTube-Livestream), 59663 und 63473 (Weißenfels im Pokal, YouTube), 58971 (USV Halle Saalebiber – FC Rennsteig Avalanche, Twitch).
 - **Tablet ohne Link:** 59662 (Berlin Rockets – Blau-Weiß 96 Schenefeld, Pokal Damen).
@@ -152,7 +152,19 @@ Fehler der Vorschläge (Sekunden, negativ = zu früh), nachgerechnet mit `goalSu
 - FloorTag schlägt kalibriert +8 s vor; die Tore liegen im Mittel 3–4 s später. Das Antippen kommt hier also kaum nach dem Tor (rund 0,5 s statt `TAP_LAG` 4 s); in 58845 passte 4 s im Mittel. Ein gesetztes Tor je Drittel gleicht das aus.
 - Das 1:0 liegt 34 s nach Szenenbeginn, das Spiel lief bis dahin sichtbar weiter (Wiederholung ab 1230 s). Vermutlich zu früh angetippt; ein Ausreißer dieser Größe würde in FloorTag den Widerspruch (`SPREAD_MAX` 30 s) knapp auslösen, wenn man genau dieses und ein anderes Tor des Drittels setzt.
 
-- Offen: weitere Hallen ohne Kalibrierung (z. B. 58772, BB United), ob dort der Versatz in der Pause springt; mit 58874 ist geklärt, dass es nicht überall so ist.
+**Spiel 58772** (Floorball BB United – MFBC Leipzig, Damen, **nicht kalibriert**, andere Halle und Übertragung, gemessen 14.12.2026): 11 Torszenen, für das 5:7 gibt es keine. Gemessen an der Stelle, an der die eingeblendete Uhr stehen bleibt, und am Bild (Jubel, Anspiel in der Mitte) geprüft, etwa ±2 s. Die Einblendung ist hier nur bedingt verlässlich: Die Uhr springt in Schüben, schießt manchmal über und wird zurückgestellt (3:4: 17:57 → 18:00 → 17:59), weicht bis 4 s von der Saisonmanager-Zeit ab (2:4: steht bei 16:24, im Saisonmanager 16:20), und der Spielstand erscheint erst rund 30 s nach dem Tor. Abstand Tor – Szenenbeginn:
+
+| Drittel | Tore (Abstand in s) | Median |
+|---|---|---|
+| 1. | 1:1 +22 (0:1 −7, spät angetippt) | – |
+| 2. | 2:2 +16, 2:3 +21, 2:4 +26, 3:5 +12 (1:2 −25, 3:4 −34, spät angetippt) | +18,5 |
+| 3. | 3:6 +21, 4:6 +19, 4:7 +21 | +21 |
+
+- **Kein Sprung zwischen den Dritteln**, wie in 58874. Ohne die drei Ausreißer liegen alle Tore bei +12 bis +26 s, im Mittel rund +20 s. FloorTag schlägt ohne Kalibrierung +11 s vor (Antippen bei +15 s minus `TAP_LAG` 4 s), also im Mittel etwa 9 s zu früh; ein gesetztes Tor je Drittel gleicht das aus (im 3. Drittel danach höchstens 2 s daneben).
+- **Drei von elf Toren liegen vor dem Szenenbeginn** (−7, −25, −34 s): Dort wurde 27 bis 54 s später angetippt als sonst. Die Szene zeigt dann nur noch Jubel bzw. das Anspiel danach, und „Ansehen“ (5 s vor dem Vorschlag) zeigt das Tor nicht. Setzt man ein solches Tor und ein normales im selben Drittel, liegen sie mehr als `SPREAD_MAX` (30 s) auseinander: FloorTag meldet den Widerspruch und bietet „Alle Tore setzen“ nicht mehr an. Das ist hier richtig, weil ein Versatz je Drittel die Ausreißer nicht trifft. Wer stattdessen nur das Ausreißer-Tor setzt, verschiebt alle Vorschläge des Drittels um 30 bis 60 s in die falsche Richtung.
+- Folgerung: Ausreißer nach hinten (spät angetippt) sind häufiger und größer als angenommen; in 58874 gab es einen nach vorn (+34 s). Denkbar wäre, das Tor im Zweifel vor der Szene zu suchen („Ansehen“ mit längerem Vorlauf, wenn die Szene nur Jubel zeigt); das ist nicht umgesetzt.
+
+- Offen: 58763 (gleiche Halle wie 58772, kalibriert), ob die Kalibrierung dort den Versatz von rund +20 s abfängt und ob spät angetippte Tore genauso häufig sind.
 - Für die Live-Erfassung heißt das: Ein Anker je Drittel ist nicht nur bequem, sondern nötig (siehe „Entscheidungen“).
 
 ## Erste Version (MVP)
