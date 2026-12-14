@@ -75,7 +75,7 @@ Geprüft über den lokalen Proxy: alle 223 gespielten Spiele der Ligen von Floor
 | FD-Pokal Damen | 2 | 2 | 0 | 0 |
 
 - **Mit Torszenen, kalibriert:** 58845 (Berlin Rockets – Blau-Weiß 96 Schenefeld, 18 Szenen), 58874 (DJK Holzbüttgen – Floor Fighters Chemnitz, 16), 58763 (Floorball BB United – Dümptener Füchse, Damen, 11), 58856 (Berlin Rockets – Floor Fighters Chemnitz, 7).
-- **Mit Torszenen, nicht kalibriert:** 58849, 58868, 58879 (Heimspiele UHC Sparkasse Weißenfels, Herren), 58765, 58773 (Weißenfels, Damen), 58772 (Floorball BB United – MFBC Leipzig, Damen), 58962, 58975 (ESV Ingolstadt Schanzer Ducks). 58772, 58868 und 58879 sind gemessen (siehe unten).
+- **Mit Torszenen, nicht kalibriert:** 58849, 58868, 58879 (Heimspiele UHC Sparkasse Weißenfels, Herren), 58765, 58773 (Weißenfels, Damen), 58772 (Floorball BB United – MFBC Leipzig, Damen), 58962, 58975 (ESV Ingolstadt Schanzer Ducks). 58772, 58849, 58868 und 58879 sind gemessen (siehe unten).
 - **Tablet, Video bekannt, aber keine Szenen:** 58869 (DJK Holzbüttgen – Unihockey Igels Dresden), kalibriert; vermutlich Tore nicht mit Schüssen verknüpft.
 - **Tablet, Link am Spiel, aber keine Verbandsübertragung:** 58697 (TSV Tollwut Ebersgöns – ETV Piranhhas Hamburg II, 2. FBL Nord/West, YouTube-Livestream), 59663 und 63473 (Weißenfels im Pokal, YouTube), 58971 (USV Halle Saalebiber – FC Rennsteig Avalanche, Twitch).
 - **Tablet ohne Link:** 59662 (Berlin Rockets – Blau-Weiß 96 Schenefeld, Pokal Damen).
@@ -130,6 +130,19 @@ Fehler der Vorschläge (Sekunden, negativ = zu früh), nachgerechnet mit `goalSu
 | 58868 | +10 bis +33 | −10 bis +13 | −8 bis +3 |
 | 58879 | +10 bis +38 | −10 bis +18 | −2 bis +12 |
 
+
+**Spiel 58849** (UHC Sparkasse Weißenfels – SC DHfK Leipzig, gleiche Halle und Übertragung wie 58868 und 58879, **nicht kalibriert**, gemessen 14.12.2026): 15 Torszenen, für jedes Tor eine. Die eingeblendete Uhr ist hier verlässlich (läuft 1:1, bleibt beim Tor stehen), etwa ±1 s. Abstand Tor – Szenenbeginn:
+
+| Drittel | Tore (Abstand in s) | Median |
+|---|---|---|
+| 1. | 1:0 +19, 2:0 +23, 2:1 +22,5, 2:2 +23, 2:3 +24, 2:4 +24, 3:4 +23,5 | +23 |
+| 2. | 4:4 +4, 5:4 +16, 6:4 +16, 6:5 −3 | +10 |
+| 3. | 7:5 −2,5, 8:5 0, 9:5 −5,5, 10:5 −3,5 | −3 |
+
+- **Dasselbe Muster wie in 58868 und 58879:** 1. Drittel rund +20, 3. Drittel rund 0 s. Das gilt also für diese Übertragung allgemein, nicht nur für einzelne Spiele.
+- **Neu: Der Versatz springt auch innerhalb eines Drittels.** Im 2. Drittel liegen 4:4 (8:12) und 5:4 (9:04) 52 s Spielzeit auseinander, aber 12 s im Abstand; zum 6:5 fällt er wieder um 19 s. Innerhalb des 1. und 3. Drittels bleibt er auf ±3 s.
+- FloorTag schlägt ohne Kalibrierung +11 s vor: im 1. Drittel 8–13 s zu früh, im 3. Drittel 11–16,5 s zu spät. Mit dem jeweils ersten Tor je Drittel gesetzt: 1. Drittel 3,5–5 s zu früh, 3. Drittel höchstens 3 s daneben, im 2. Drittel 12 s zu früh (5:4, 6:4) bzw. 7 s zu spät (6:5). Setzt man im 2. Drittel 4:4 und 5:4 (12 s auseinander, unter `SPREAD_MAX`), liegt der Median dazwischen: 6:4 dann 6 s zu früh, 6:5 13 s zu spät.
+- Spät angetippte Tore gab es hier keine.
 
 **Spiel 58962** (ESV Ingolstadt, andere Halle, 2. FBL Süd/Ost): **Szenen passen nicht zum Video.** Das Video ist 2:05 h lang, die Szenen reichen bis 2:54 h (10 446 s). Im Video steht bei 42:30 schon 1:0 im 1. Drittel, bei 55:00 laut Hallenuhr das 2. Drittel bei etwa 7:00 und 1:4, bei 1:25:39 das Spielende 5:5. Laut Szenen liegen zwischen dem 1:0 und dem 1:4 aber 43 Minuten, im Video höchstens 15. Der Versatz wächst also stückweise von rund −28 auf unter −88 Minuten: Dem Video fehlen Teile (vermutlich Abbrüche des Streams, die YouTube nicht aufgezeichnet hat), die Szenen rechnen dagegen mit der Uhrzeit seit Streamstart. Auch die Kapitel des Verbands im Video sind dadurch falsch („Streamstart“ reicht bis über 55:00 hinaus). Einzelne Tore sind deshalb nicht gemessen; ein Versatz je Drittel hilft hier nicht. FloorTag erkennt solche Fälle seit 12.12.2026 (Szenen hinter dem Videoende oder gesetzte Tore eines Drittels mehr als 30 s uneins) und bietet dann nichts zum Setzen an, sondern erklärt, warum.
 
