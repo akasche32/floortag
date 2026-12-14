@@ -8,8 +8,11 @@
 
 // Sekunden vom Beginn der Szene bis zum Antippen
 export const TAP_LEAD = { calibrated: 12, uncalibrated: 15 };
-// Geschätzter Abstand vom Tor bis zum Antippen am Tablet
-export const TAP_LAG = 4;
+// Geschätzter Abstand vom Tor bis zum Antippen am Tablet. Kalibriert gemessen (14.12.2026): Tor im Mittel bei
+// Szenenbeginn +11,5 s in 58874 und 58763, grob +9 s in 58845, also rund 1 s vor dem Antippen (vorher 4 s, Vorschläge
+// lagen 2–6 s zu früh). Ohne Kalibrierung bleibt 4 s, dort streut der Versatz Halle–Bild ohnehin stärker.
+export const TAP_LAG = { calibrated: 1, uncalibrated: 4 };
+export const tapLag = hl => (hl && hl.calibrated ? TAP_LAG.calibrated : TAP_LAG.uncalibrated);
 // Versatz ohne Kalibrierung und ohne gesetztes Tor. Gemessen in 58868 und 58879 (12.12.2026, 22 Tore): Tor im Mittel
 // etwa beim Antippen − TAP_LAG (Median −2 s), je Drittel aber verschieden (1. Dr. rund +9, 3. Dr. rund −11 s).
 export const STREAM_LAG = 0;
@@ -57,7 +60,7 @@ export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {},
   if (!taps) return null;
   const matched = goals.filter(e => taps[e.event_id] && Math.floor(e.period) === taps[e.event_id].period);
   if (!matched.length) return null;
-  const base = e => taps[e.event_id].v - TAP_LAG;
+  const lag = tapLag(hl), base = e => taps[e.event_id].v - lag;
   const r1 = x => Math.round(x * 10) / 10;
   const isScene = e => fromScenes[e.event_id] != null && placed[e.event_id] != null && Math.abs(placed[e.event_id] - fromScenes[e.event_id]) < 0.05;
   const sceneIds = matched.filter(e => isScene(e) && !missing[e.event_id]).map(e => e.event_id);
@@ -105,11 +108,11 @@ export function goalSuggestions({ hl, videoId, goals, placed = {}, missing = {},
 export function guessFromScenes({ hl, videoId, goals, placed = {}, missing = {} }) {
   const taps = tapTimes(hl, videoId), out = {};
   if (!taps) return out;
-  const groups = new Map();
+  const groups = new Map(), lag = tapLag(hl);
   for (const e of goals) {
     const id = e.event_id, tap = taps[id];
     if (!tap || Math.floor(e.period) !== tap.period || placed[id] == null || missing[id]) continue;
-    const key = `${tap.period}|${Math.round((placed[id] - (tap.v - TAP_LAG)) * 10)}`;
+    const key = `${tap.period}|${Math.round((placed[id] - (tap.v - lag)) * 10)}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(id);
   }

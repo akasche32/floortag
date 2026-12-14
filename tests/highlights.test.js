@@ -27,27 +27,36 @@ test('Szenen eines anderen Videos oder ohne Szenen ergeben nichts', () => {
 test('Kalibriert: Tor kurz vor dem Antippen, ohne Versatz', () => {
   const sg = goalSuggestions({ hl: hl(true, scenes), videoId: VIDEO, goals });
   assert.equal(sg.from, 'calibrated');
-  assert.deepEqual(sg.items[0], { id: 1, v: 843 + 12 - TAP_LAG, offset: 0, from: 'calibrated' });
+  assert.deepEqual(sg.items[0], { id: 1, v: 843 + 12 - TAP_LAG.calibrated, offset: 0, from: 'calibrated' });
   assert.equal(sg.items.length, 3);
+});
+
+test('Kalibriert: Tor rund 1 s vor dem Antippen (gemessen in 58763)', () => {
+  // 0:1 mit Szenenbeginn 1719 lag bei 1729, 2:8 mit 6334 bei 6344; vorher schlug FloorTag 1727 bzw. 6342 vor
+  const sc = [{ event_id: 1, period: 1, start: 1719 }, { event_id: 11, period: 3, start: 6334 }];
+  const sg = goalSuggestions({ hl: hl(true, sc), videoId: VIDEO, goals: [{ event_id: 1, period: 1 }, { event_id: 11, period: 3 }] });
+  assert.deepEqual(sg.items.map(i => i.v), [1730, 6345]);
+  // ohne Kalibrierung bleibt es bei 4 s
+  assert.equal(TAP_LAG.uncalibrated, 4);
 });
 
 test('Unkalibriert: Standardversatz, weil das Bild der Halle hinterherläuft', () => {
   const sg = goalSuggestions({ hl: hl(false, scenes), videoId: VIDEO, goals });
   assert.equal(sg.from, 'default');
-  assert.equal(sg.items[0].v, 843 + 15 - TAP_LAG + STREAM_LAG);
+  assert.equal(sg.items[0].v, 843 + 15 - TAP_LAG.uncalibrated + STREAM_LAG);
 });
 
 test('Gesetzte Tore bestimmen den Versatz für die übrigen (Median)', () => {
   // Tor 1 liegt 18 s nach der Schätzung ohne Versatz; Tor 2 im selben Drittel übernimmt das, Tor 3 im nächsten auch (kein eigenes)
-  const placed = { 1: 843 + 15 - TAP_LAG + 18 };
+  const placed = { 1: 843 + 15 - TAP_LAG.uncalibrated + 18 };
   const sg = goalSuggestions({ hl: hl(false, scenes), videoId: VIDEO, goals, placed });
   assert.equal(sg.from, 'placed');
   assert.equal(sg.samples, 1);
   assert.deepEqual(sg.items.map(i => [i.id, i.offset, i.from]), [[2, 18, 'period'], [3, 18, 'other']]);
-  assert.equal(sg.items[0].v, 1132 + 15 - TAP_LAG + 18);
+  assert.equal(sg.items[0].v, 1132 + 15 - TAP_LAG.uncalibrated + 18);
   assert.equal(sg.uncovered, 1);
   // Zwei gesetzte Tore im selben Drittel: Median aus beiden, gilt mangels eigener auch im 2. Drittel
-  const two = goalSuggestions({ hl: hl(false, scenes), videoId: VIDEO, goals, placed: { ...placed, 2: 1132 + 15 - TAP_LAG + 10 } });
+  const two = goalSuggestions({ hl: hl(false, scenes), videoId: VIDEO, goals, placed: { ...placed, 2: 1132 + 15 - TAP_LAG.uncalibrated + 10 } });
   assert.equal(two.items[0].offset, 14);
   assert.equal(two.total, 3);
 });
@@ -86,7 +95,7 @@ test('Ohne Vorschlag: gesetzte und „nicht im Video“ markierte Tore, falscher
 
 test('Nie vor dem Videobeginn', () => {
   const sg = goalSuggestions({ hl: hl(true, [{ event_id: 1, period: 1, start: 0, end: 20 }]), videoId: VIDEO, goals: [goals[0]], placed: {} });
-  assert.equal(sg.items[0].v, 8);
+  assert.equal(sg.items[0].v, 12 - TAP_LAG.calibrated);
   const early = goalSuggestions({ hl: hl(true, [{ event_id: 1, period: 1, start: 0, end: 20 }, { event_id: 2, period: 1, start: 500, end: 520 }]),
     videoId: VIDEO, goals: goals.slice(0, 2), placed: { 2: 100 } });
   assert.equal(early.items[0].v, 0);
@@ -116,7 +125,7 @@ test('Gesetzte Tore eines Drittels, die sich widersprechen, deuten auf Lücken i
     { event_id: 3, period: 1, start: 2500 }, { event_id: 4, period: 2, start: 4000 }
   ];
   const gs = sc.map(x => ({ event_id: x.event_id, period: x.period }));
-  const base = x => x.start + 15 - TAP_LAG;
+  const base = x => x.start + 15 - TAP_LAG.uncalibrated;
   // Abweichung innerhalb der Grenze: kein Widerspruch
   const ok = goalSuggestions({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed: { 1: base(sc[0]) + 5, 2: base(sc[1]) + 5 + SPREAD_MAX } });
   assert.equal(ok.mismatch, null);
@@ -144,7 +153,7 @@ test('Hinweis nennt die Drittel, in denen noch ein gesetztes Tor fehlt', () => {
 test('Aus Szenen gesetzte Tore zählen nicht für den Versatz und werden nach eigenen Toren neu vorgeschlagen', () => {
   const sc = [{ event_id: 1, period: 1, start: 1000 }, { event_id: 2, period: 1, start: 2000 }, { event_id: 3, period: 1, start: 2500 }];
   const gs = sc.map(x => ({ event_id: x.event_id, period: x.period }));
-  const base = x => x.start + 15 - TAP_LAG;
+  const base = x => x.start + 15 - TAP_LAG.uncalibrated;
   // alle drei mit altem Standard (+20 s) aus Szenen gesetzt, danach Tor 1 von Hand auf +6 s verschoben
   const fromScenes = { 1: base(sc[0]) + 20, 2: base(sc[1]) + 20, 3: base(sc[2]) + 20 };
   const placed = { ...fromScenes, 1: base(sc[0]) + 6 };
@@ -169,7 +178,7 @@ test('Alte Stände: gleicher Versatz in einem Drittel heißt aus Szenen gesetzt'
     { event_id: 4, period: 2, start: 4000 }, { event_id: 5, period: 2, start: 4500 }
   ];
   const gs = sc.map(x => ({ event_id: x.event_id, period: x.period }));
-  const base = x => x.start + 15 - TAP_LAG;
+  const base = x => x.start + 15 - TAP_LAG.uncalibrated;
   // Tore 2, 3 mit +20 (Szenen), Tor 1 von Hand +6,3; im 2. Drittel 4 und 5 mit +20 (Szenen)
   const placed = { 1: base(sc[0]) + 6.3, 2: base(sc[1]) + 20, 3: base(sc[2]) + 20, 4: base(sc[3]) + 20, 5: base(sc[4]) + 20 };
   const guess = guessFromScenes({ hl: hl(false, sc), videoId: VIDEO, goals: gs, placed });

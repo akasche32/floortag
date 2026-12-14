@@ -177,6 +177,10 @@ Fehler der Vorschläge (Sekunden, negativ = zu früh), nachgerechnet mit `goalSu
 - **Spät angetippt wird auch hier:** 2 von 11 Toren liegen 14 bzw. 16,5 s vor dem Szenenbeginn, also rund 25 s später angetippt als sonst. In beiden Fällen beginnt die Szene erst nach der Wiederholung. Vermutlich wartet das Sekretariat manchmal die Wiederholung ab; das würde auch die Ausreißer in 58772 erklären (gleiche Übertragung). Nach einem gesetzten normalen Tor liegt der Vorschlag für diese Tore 24 bzw. 27 s zu spät.
 - `SPREAD_MAX` greift hier nicht sicher: Im 2. Drittel liegen das Ausreißer-Tor und das 2:6 29,5 s auseinander, also knapp unter 30 s. Setzt man beide, meldet FloorTag keinen Widerspruch, und der Vorschlag für das übrige Tor des Drittels (2:5) liegt rund 12 s zu früh.
 - Für die Messung wichtig: In Übertragungen mit Wiederholung ist die eingeblendete Uhr nur bis zum ersten Erreichen der Torzeit brauchbar; danach zeigt sie die Wiederholung.
+**Spiel 58856** (Berlin Rockets – Floor Fighters Chemnitz, **kalibriert**, gleiche Halle wie 58845, versucht 14.12.2026): **nicht messbar.** Die Übertragung blendet keine Spieluhr ein, die Hallenuhr ist nicht im Bild, und die Kamera schwenkt von Hand. Am Bild allein war das 0:1 (Szenenbeginn 3256 s) im Bereich 3226–3282 s nicht sicher zu erkennen. Die Kapitel des Verbands im Video (z. B. „0:1 …“ bei 54:21) stammen vermutlich aus denselben Szenen und taugen deshalb nicht zum Gegenprüfen.
+
+**Folge (umgesetzt 14.12.2026):** `TAP_LAG` gilt jetzt getrennt: kalibriert 1 s (Tor = Szenenbeginn + 11 s), ohne Kalibrierung weiter 4 s. Grundlage sind 58874 und 58763 (Median je +11,5 s) und 58845 (grob +9 s). In 58763 liegen damit alle normalen Tore ohne eigenes gesetztes Tor höchstens 3 s daneben (vorher 2–6 s zu früh), in 58845 im Mittel etwa 2 s zu spät (einzelne Tore dort bis 7 s). Ohne Kalibrierung streut der Versatz Halle–Bild zwischen den Spielen zu stark (58772 rund +20 s, Weißenfels mit Sprüngen), dort hilft ein anderer fester Wert nicht.
+
 - Für die Live-Erfassung heißt das: Ein Anker je Drittel ist nicht nur bequem, sondern nötig (siehe „Entscheidungen“).
 
 ## Erste Version (MVP)
