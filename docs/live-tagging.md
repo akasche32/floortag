@@ -164,7 +164,19 @@ Fehler der Vorschläge (Sekunden, negativ = zu früh), nachgerechnet mit `goalSu
 - **Drei von elf Toren liegen vor dem Szenenbeginn** (−7, −25, −34 s): Dort wurde 27 bis 54 s später angetippt als sonst. Die Szene zeigt dann nur noch Jubel bzw. das Anspiel danach, und „Ansehen“ (5 s vor dem Vorschlag) zeigt das Tor nicht. Setzt man ein solches Tor und ein normales im selben Drittel, liegen sie mehr als `SPREAD_MAX` (30 s) auseinander: FloorTag meldet den Widerspruch und bietet „Alle Tore setzen“ nicht mehr an. Das ist hier richtig, weil ein Versatz je Drittel die Ausreißer nicht trifft. Wer stattdessen nur das Ausreißer-Tor setzt, verschiebt alle Vorschläge des Drittels um 30 bis 60 s in die falsche Richtung.
 - Folgerung: Ausreißer nach hinten (spät angetippt) sind häufiger und größer als angenommen; in 58874 gab es einen nach vorn (+34 s). Denkbar wäre, das Tor im Zweifel vor der Szene zu suchen („Ansehen“ mit längerem Vorlauf, wenn die Szene nur Jubel zeigt); das ist nicht umgesetzt.
 
-- Offen: 58763 (gleiche Halle wie 58772, kalibriert), ob die Kalibrierung dort den Versatz von rund +20 s abfängt und ob spät angetippte Tore genauso häufig sind.
+**Spiel 58763** (Floorball BB United – Dümptener Füchse, Damen, gleiche Halle und Übertragung wie 58772, aber **kalibriert**, gemessen 14.12.2026): 11 Torszenen, für das 1:4 gibt es keine. Die Regie spielt nach fast jedem Tor sofort eine Wiederholung von rund 13–15 s ein, **samt eingeblendeter Uhr und Spielstand**: Die Uhr läuft bis zur Torzeit, springt dann zurück (0:2: 16:39 → 16:28) und erreicht die Torzeit ein zweites Mal. Gemessen ist das erste Erreichen (live), geprüft daran, dass die Uhr davor ohne Sprung läuft, etwa ±2 s. Die Uhr weicht bis 2 s von der Saisonmanager-Zeit ab (2:8: steht bei 10:42, im Saisonmanager 10:44) und schießt einmal über (1:5: 20:00 statt 19:59). Abstand Tor – Szenenbeginn:
+
+| Drittel | Tore (Abstand in s) | Median |
+|---|---|---|
+| 1. | 0:1 +10, 0:2 +14, 1:3 +12,5, 1:5 +10,5 (1:2 −14, spät angetippt) | +11,5 |
+| 2. | 2:5 +10,5, 2:6 +13 (2:7 −16,5, spät angetippt) | +11,5 |
+| 3. | 2:8 +10, 2:9 +11,5, 2:10 +11,5 | +11,5 |
+
+- **Die Kalibrierung fängt den Versatz ab:** Ohne Ausreißer liegen alle Tore bei +10 bis +14 s (58772 ohne Kalibrierung: +12 bis +26). FloorTag schlägt kalibriert +8 s vor, also 2–6 s zu früh, wie in 58874. Mit einem gesetzten Tor je Drittel (dem ersten normalen) liegen die übrigen normalen Tore höchstens 4 s daneben.
+- **Kein Sprung zwischen den Dritteln**, wie in 58772 und 58874.
+- **Spät angetippt wird auch hier:** 2 von 11 Toren liegen 14 bzw. 16,5 s vor dem Szenenbeginn, also rund 25 s später angetippt als sonst. In beiden Fällen beginnt die Szene erst nach der Wiederholung. Vermutlich wartet das Sekretariat manchmal die Wiederholung ab; das würde auch die Ausreißer in 58772 erklären (gleiche Übertragung). Nach einem gesetzten normalen Tor liegt der Vorschlag für diese Tore 24 bzw. 27 s zu spät.
+- `SPREAD_MAX` greift hier nicht sicher: Im 2. Drittel liegen das Ausreißer-Tor und das 2:6 29,5 s auseinander, also knapp unter 30 s. Setzt man beide, meldet FloorTag keinen Widerspruch, und der Vorschlag für das übrige Tor des Drittels (2:5) liegt rund 12 s zu früh.
+- Für die Messung wichtig: In Übertragungen mit Wiederholung ist die eingeblendete Uhr nur bis zum ersten Erreichen der Torzeit brauchbar; danach zeigt sie die Wiederholung.
 - Für die Live-Erfassung heißt das: Ein Anker je Drittel ist nicht nur bequem, sondern nötig (siehe „Entscheidungen“).
 
 ## Erste Version (MVP)
