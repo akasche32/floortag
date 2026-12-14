@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newLive, newDeviceId, startPeriod, endPeriod, addLiveTag, undoLast, removeLiveTag, runningPeriod,
-  openLivePhase, endLivePhase, cleanLive, livePeriodAt, liveOffsets, liveToTags, applyLiveTags, liveSummary, LIVE_VERSION
+  openLivePhase, endLivePhase, cleanLive, livePeriodAt, liveOffsets, liveToTags, applyLiveTags, liveSummary, suggestStarts, appliedFine, LIVE_VERSION
 } from '../web/js/livesync.js';
 
 // Anpfiff 1. Drittel um 18:00:00 Uhr (beliebiger fester Zeitpunkt), Zeiten in ms
@@ -210,4 +210,24 @@ test('Drittelende beendet eine offene Phase Torhüter raus', () => {
   live = endPeriod(live, s(1750));
   assert.equal(live.tags[0].end, s(1750));
   assert.equal(openLivePhase(live, 'empty_net', 'guest'), null);
+});
+
+test('Vorschlag für fehlende Drittelbeginne aus dem nächstgelegenen bekannten Abschnitt', () => {
+  let live = sample(); // Anpfiff 1. Drittel bei 0 s, 2. Drittel bei 2400 s Uhrzeit
+  live = endPeriod(live, s(4200));
+  live = startPeriod(live, s(4800));
+  assert.deepEqual(suggestStarts(live, { periods: { 1: { start: 600 } } }), { 2: { v: 3000, from: 1 }, 3: { v: 5400, from: 1 } });
+  assert.deepEqual(suggestStarts(live, { periods: { 1: { start: 600 }, 2: { start: 3100 } } }), { 3: { v: 5500, from: 2 } });
+  assert.deepEqual(suggestStarts(live), {});
+});
+
+test('Feinversatz aus den schon übernommenen Tags ablesen', () => {
+  const live = sample(), opts = { periods: { 1: { start: 600, end: 2400 } } };
+  assert.equal(appliedFine(live, [], opts), 0);
+  const tags = applyLiveTags([], liveToTags(live, { ...opts, fine: 3 }).tags).tags;
+  tags[0].v += 20; // einen Tag von Hand verschoben: der Median bleibt
+  tags.push({ id: 'tmine', code: 'shot', v: 5, team: 'home' });
+  assert.equal(appliedFine(live, tags, opts), 13); // zwei Tags: Mittel aus 23 und 3
+  const three = applyLiveTags([], liveToTags(addLiveTag(live, { key: 'turnover', team: 'home' }, s(80)).live, { ...opts, fine: -2 }).tags).tags;
+  assert.equal(appliedFine(live, three, opts), -2);
 });

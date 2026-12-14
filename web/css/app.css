@@ -951,3 +951,8 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .live-listactions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
 .live-page .source { margin-top: auto; }
 @media (max-width: 360px) { .live-group { grid-template-columns: 1fr; } }
+/* Live-Erfassung übernehmen (Spielansicht, Modus Analyse) */
+.live-periods, .live-preview { margin: .5rem 0; padding-left: 1.1rem; }
+.live-periods li, .live-preview li { margin: .35rem 0; font-size: .92rem; }
+.live-warn { color: var(--danger); font-size: .85rem; }
+.live-fine { display: flex; align-items: center; gap: .5rem; margin: .4rem 0; font-size: .92rem; }

@@ -22,6 +22,7 @@ import { rememberReturn } from './account.js';
 import { syncGame, schedulePush } from './cloud.js';
 import { mountTeamShare } from './teamsharepanel.js';
 import { mountCommunity } from './communitypanel.js';
+import { mountLivePanel } from './livepanel.js';
 import { onLocalChange } from './storage.js';
 import { toggleLineupPlayer } from './lineups.js';
 import { sceneUrl, parseScene, parseVideoParam, stripScene, canShareNative } from './scenelink.js';
@@ -42,7 +43,7 @@ function commit() {
 
 yt.initPlayer('player', {
   onLoad: () => { $('#playerEmpty').hidden = true; $('#consent').hidden = true; },
-  onReady: () => { yt.setRate(ui.rate); renderAll(); renderRates(); applyScene(); },
+  onReady: () => { yt.setRate(ui.rate); renderAll(); renderRates(); applyScene(); livePanel.update(); },
   onRateChange: () => { ui.rate = yt.getRate(); renderRates(); },
   onStateChange: renderStrip,
   onError: showPlayerMessage
@@ -209,6 +210,7 @@ async function setVideo(id) {
   if (!ui.shared) hadLocal = (await pullFromAccount(id, hadLocal)) ?? hadLocal;
   teamShare.refresh();
   community.refresh();
+  livePanel.update();
   if (state.videoId !== id) return;
   checkLeague(hadLocal);
   checkPublished(id, hadLocal);
@@ -311,6 +313,16 @@ const community = mountCommunity($('#community'), {
   } : null),
   toast: showToast
 });
+// Live-Erfassung (live.html) in die Tags übernehmen (Modus Analyse, nur mit Live-Datei zu diesem Spiel)
+const livePanel = mountLivePanel($('#liveImport'), {
+  current: () => (state.game && !ui.shared && !state.sharedView ? {
+    gameId: state.game.id, videoId: state.videoId, periods: state.periods, anchors: state.anchors, tags: state.tags, teamShort
+  } : null),
+  player: { ready: yt.isReady, now: yt.now, seek: yt.seek, duration: yt.duration },
+  setStart: (p, v) => { (state.periods[p] = state.periods[p] || {}).start = v; commit(); },
+  applyTags: tags => { state.tags = tags; ui.tagId = null; commitTags(); },
+  toast: showToast
+});
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 // Jede gespeicherte Änderung geht nach kurzer Pause an den Account (nur angemeldet, nie in der geteilten Ansicht).
 // Kam dabei etwas von einem anderen Gerät dazu, den Stand neu laden.
@@ -324,6 +336,7 @@ function reloadFromAccount(gameId, videoId) {
 onLocalChange((gameId, videoId) => {
   if (state.sharedView || ui.shared) return;
   community.update();
+  livePanel.update();
   schedulePush(gameId, videoId, r => { if (r.changedLocal) reloadFromAccount(gameId, videoId); });
 });
 // Zurück im Tab (z. B. nach Arbeit auf dem anderen Gerät): Stand vom Account holen

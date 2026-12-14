@@ -260,7 +260,19 @@ Ursprünglicher Entwurf:
 }
 ```
 
-### Abgleich in der Spielansicht (Modus Analyse)
+### Abgleich in der Spielansicht (Schritt 3, gebaut 14.12.2026)
+
+Umgesetzt als Bereich „Live-Erfassung übernehmen“ (`web/js/livepanel.js`, eingehängt in `main.js`, Abschnitt `#liveImport` in `index.html`), nur im Modus Analyse und nur, wenn es in diesem Browser eine Live-Datei zum Spiel gibt (`floortag-live:<Spiel>`). Eine Freischaltung gibt es noch nicht, siehe Schritt 4.
+
+- Je Abschnitt: Zahl der Tags und der Anpfiff im Video aus dem Sync. Fehlt er, setzt „Jetzt setzen“ den Drittelbeginn im Sync an der aktuellen Videostelle (wie die Drittelleiste, also gleich gespeichert und Teil des Syncs). Dazu ein Vorschlag aus dem nächstgelegenen Abschnitt mit Anpfiff (`suggestStarts`: Die Live-Datei kennt den echten Abstand der Anpfiffe; passt nur, wenn das Video dazwischen durchläuft) mit „Vorschlag ansehen“ (5 s vorher).
+- Warnungen je Abschnitt (Drittel im Video kürzer bzw. länger als live, freie Anker) und eine Zeile, was nicht übernommen wird (Pausen, vor bzw. hinter dem Video, außerhalb der Drittelgrenzen).
+- Vorschau der ersten drei Tags mit Sprung (3 s vorher) und Feinversatz ±1 s für alle.
+- „n Tags übernehmen“ über `applyLiveTags`, Meldung mit „Rückgängig“; danach „erneut übernehmen“ (zieht Zeit und Ende nach, Nachgetragenes bleibt). Der Feinversatz wird nicht gespeichert, sondern beim Öffnen aus den schon übernommenen Tags abgelesen (`appliedFine`, Median); sonst hätte „erneut übernehmen“ nach dem Neuladen alles unbemerkt zurückgeschoben.
+- „Andere Live-Datei laden“: gesicherte Live-Datei aus `live.html`, nur zum selben Spiel; gilt nur bis zum Neuladen. Ohne Live-Datei in diesem Browser ist der Bereich bisher gar nicht zu sehen; mit der Freischaltung (Schritt 4) wird er für Beta-Accounts immer sichtbar.
+- Getestet im eingebauten Browser mit Spiel 58668 und einer erfundenen Live-Datei (drei Drittel, neun Tags): Anpfiff setzen, Vorschlag ansehen und übernehmen, Feinversatz, Übernehmen, Neuladen (Feinversatz wiedererkannt), erneut übernehmen mit nachgetragenem Spieler, Rückgängig, Datei zu fremdem Spiel bzw. keine Live-Datei.
+- Die Anleitung (`help.js`) erwähnt den Bereich noch nicht; das kommt mit der Freischaltung.
+
+Ursprünglicher Plan:
 
 - „Live-Erfassung übernehmen“: Versatz pro Drittel.
   - Ist der Drittelbeginn im Sync gesetzt, ergibt sich der Versatz ohne Klick (Anpfiff in Uhrzeit ↔ Drittelbeginn in Videozeit).

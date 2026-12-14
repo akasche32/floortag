@@ -270,3 +270,29 @@ export function liveSummary(live, period = null) {
   }
   return out;
 }
+
+// Vorschlag für fehlende Drittelbeginne im Video: Läuft das Video zwischen zwei Abschnitten durch (Livestream ohne
+// Schnitt), gilt der Versatz eines Abschnitts mit bekanntem Beginn auch für die anderen. Genommen wird der nächstgelegene.
+// Gibt { <Abschnitt>: { v, from } } nur für Abschnitte ohne Beginn zurück; nie automatisch übernehmen.
+export function suggestStarts(live, { periods = {}, starts = {} } = {}) {
+  const offsets = liveOffsets(live, { periods, starts }), known = Object.keys(offsets).map(Number);
+  const out = {};
+  if (!known.length) return out;
+  for (const p of live.periods) {
+    if (offsets[p.period]) continue;
+    const from = known.reduce((a, b) => (Math.abs(b - p.period) < Math.abs(a - p.period) ? b : a));
+    out[p.period] = { v: round1((p.start + (live.clockOffset || 0)) / 1000 + offsets[from].offset), from };
+  }
+  return out;
+}
+
+// Feinversatz, mit dem die Live-Tags schon übernommen wurden: Median des Abstands der übernommenen Tags (gleiche ID)
+// zu ihrer Zeit ohne Feinversatz, auf ganze Sekunden. So geht der Feinversatz beim Neuladen nicht verloren, und
+// „erneut übernehmen“ schiebt nichts unbemerkt zurück. 0, wenn noch nichts übernommen ist.
+export function appliedFine(live, ownTags, options = {}) {
+  const own = new Map(ownTags.map(t => [t.id, t.v]));
+  const diffs = liveToTags(live, { ...options, fine: 0 }).tags.filter(t => own.has(t.id)).map(t => own.get(t.id) - t.v).sort((a, b) => a - b);
+  if (!diffs.length) return 0;
+  const m = diffs.length % 2 ? diffs[(diffs.length - 1) / 2] : (diffs[diffs.length / 2 - 1] + diffs[diffs.length / 2]) / 2;
+  return Math.round(m);
+}
