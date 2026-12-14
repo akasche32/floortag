@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>FloorTag · Live erfassen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="appicons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FloorTag">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231D6A4B'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/live.js"></script>
+</head>
+<body data-page="live" class="live-page">
+<!-- Live-Erfassung während des Spiels (Plan: docs/live-tagging.md). Noch nicht verlinkt und nur in der Beta. -->
+
+<header class="live-top">
+  <a class="brand brand-link" href="./">FloorTag</a>
+  <span id="liveMatch" class="live-match">Live erfassen</span>
+</header>
+
+<!-- Spiel wählen -->
+<section id="livePick" class="live-pick" hidden>
+  <h1>Live erfassen</h1>
+  <p>Tipp während des Spiels, was passiert. Gespeichert wird nur die Uhrzeit auf diesem Gerät, nach dem Spiel gleichst du die Tags in der Spielansicht mit dem Video ab.</p>
+  <form id="pickForm" class="live-pickform">
+    <label for="pickId">Spiel-ID aus dem Saisonmanager</label>
+    <input id="pickId" name="spiel" inputmode="numeric" pattern="[0-9]+" required placeholder="z. B. 58668" autocomplete="off">
+    <button class="btn" type="submit">Spiel öffnen</button>
+  </form>
+  <p id="pickMsg" class="note" aria-live="polite"></p>
+  <div id="pickRecent"></div>
+</section>
+
+<!-- Erfassen -->
+<main id="livePad" class="live-pad" hidden>
+  <div class="live-status">
+    <div>
+      <div id="liveState" class="live-state"></div>
+      <div id="liveClock" class="live-clock" aria-live="off"></div>
+    </div>
+    <button id="periodBtn" class="btn live-period" type="button"></button>
+  </div>
+  <p id="liveHint" class="live-hint"></p>
+
+  <div class="live-teams">
+    <section class="live-team" data-team="home" aria-labelledby="homeName">
+      <h2 id="homeName" class="live-teamname">Heim</h2>
+      <div class="live-group" role="group" aria-label="Schuss">
+        <span class="live-grouplabel">Schuss</span>
+        <button type="button" data-key="shot" data-outcome="on">aufs Tor</button>
+        <button type="button" data-key="shot" data-outcome="off">daneben</button>
+        <button type="button" data-key="shot" data-outcome="blocked">geblockt</button>
+        <button type="button" data-key="shot" data-outcome="goal" class="live-goal">Tor</button>
+      </div>
+      <button type="button" data-key="faceoff" class="live-wide">Bully gewonnen</button>
+      <button type="button" data-key="turnover" class="live-wide">Ballgewinn</button>
+      <button type="button" data-key="empty_net" class="live-wide live-phase">Torhüter raus</button>
+      <p class="live-count" data-count></p>
+    </section>
+    <section class="live-team" data-team="guest" aria-labelledby="guestName">
+      <h2 id="guestName" class="live-teamname">Gast</h2>
+      <div class="live-group" role="group" aria-label="Schuss">
+        <span class="live-grouplabel">Schuss</span>
+        <button type="button" data-key="shot" data-outcome="on">aufs Tor</button>
+        <button type="button" data-key="shot" data-outcome="off">daneben</button>
+        <button type="button" data-key="shot" data-outcome="blocked">geblockt</button>
+        <button type="button" data-key="shot" data-outcome="goal" class="live-goal">Tor</button>
+      </div>
+      <button type="button" data-key="faceoff" class="live-wide">Bully gewonnen</button>
+      <button type="button" data-key="turnover" class="live-wide">Ballgewinn</button>
+      <button type="button" data-key="empty_net" class="live-wide live-phase">Torhüter raus</button>
+      <p class="live-count" data-count></p>
+    </section>
+  </div>
+
+  <div class="live-bottom">
+    <button id="undoBtn" class="btn ghost" type="button" disabled>Rückgängig</button>
+    <button id="listBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="liveList">Liste</button>
+  </div>
+  <div id="liveToast" class="live-toast" role="status" aria-live="polite"></div>
+
+  <section id="liveList" class="live-list" hidden>
+    <h2>Getippt</h2>
+    <ol id="liveItems"></ol>
+    <div class="live-listactions">
+      <button id="saveFileBtn" class="btn ghost" type="button">Live-Datei sichern</button>
+      <button id="otherGameBtn" class="btn ghost" type="button">Anderes Spiel</button>
+    </div>
+    <p class="note">Die Tags liegen nur in diesem Browser. Auf dem iPhone hat die Home-Bildschirm-App einen eigenen Speicher, getrennt von Safari; sichere die Live-Datei, wenn du später woanders abgleichst.</p>
+  </section>
+</main>
+
+<footer class="source">
+  Daten: Saisonmanager / Floorball Deutschland ·
+  <a href="https://floorballdashboard.app/impressum/" target="_blank" rel="noopener">Impressum</a> ·
+  <a href="https://floorballdashboard.app/datenschutz/#floortag" target="_blank" rel="noopener">Datenschutz</a>
+</footer>
+</body>
+</html>

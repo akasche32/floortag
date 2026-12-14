@@ -901,3 +901,53 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .ov-claim .note { margin: .2rem 0; }
 .ov-claim-list summary { cursor: pointer; font-size: .88rem; }
 .ov-claim-list ul { margin: .3rem 0 .4rem 1.2rem; padding: 0; font-size: .88rem; }
+
+/* ===== Live erfassen (live.html): fürs Handy, große Knöpfe, eine Hälfte je Team ===== */
+.live-page { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
+.live-top { display: flex; align-items: baseline; gap: 1rem; padding: .6rem 1rem; padding-top: max(.6rem, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.live-match { font-family: var(--display); font-weight: 700; font-size: 1.15rem; }
+.live-pick { max-width: 32rem; margin: 0 auto; padding: 1.2rem 1rem; }
+.live-pick h1 { font-family: var(--display); margin: 0 0 .5rem; }
+.live-pickform { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
+.live-pickform label { flex-basis: 100%; font-weight: 600; }
+.live-pickform input { flex: 1; min-width: 8rem; font: inherit; font-size: 1.1rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.live-pickform .btn { padding: .6rem 1rem; font-size: 1rem; }
+.live-pick h2 { font-size: 1rem; margin: 1.5rem 0 .4rem; }
+.live-recent { list-style: none; padding: 0; margin: 0; }
+.live-recent li { padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.live-recent a { color: var(--pine); font-weight: 700; }
+.live-pad { flex: 1; display: flex; flex-direction: column; gap: .6rem; padding: .6rem; max-width: 60rem; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.live-status { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.live-state { font-weight: 700; }
+.live-clock { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.live-period { min-height: 48px; padding: .5rem 1rem; font-size: 1rem; font-weight: 700; }
+.live-period.running { background: var(--surface); color: var(--ink); border-color: var(--ink); }
+.live-hint { margin: 0; min-height: 2.9em; padding: .5rem .7rem; border-radius: 6px; background: var(--pine-soft); font-size: .9rem; }
+.live-teams { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; flex: 1; }
+.live-team { --team: var(--pine); display: flex; flex-direction: column; gap: .5rem; padding: .5rem; border-radius: 10px; border: 2px solid var(--team); background: var(--surface); min-width: 0; }
+.live-team[data-team="guest"] { --team: var(--guest); }
+.live-teamname { margin: 0; font-family: var(--display); font-size: 1.05rem; color: var(--team); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-group { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.live-grouplabel { grid-column: 1 / -1; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.live-team button { min-height: 56px; border-radius: 8px; border: 1px solid var(--team); background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.live-team button:active { background: var(--team); color: var(--on-badge); }
+.live-team button.live-goal { background: var(--team); color: var(--on-badge); }
+.live-team button.live-wide { min-height: 52px; }
+.live-team button.live-phase.active { background: var(--estimate); border-color: var(--estimate); color: var(--on-badge); }
+.live-count { margin: auto 0 0; font-size: .78rem; color: var(--muted); line-height: 1.3; }
+.live-bottom { display: flex; gap: .6rem; }
+.live-bottom .btn { flex: 1; min-height: 48px; font-size: 1rem; }
+.live-toast { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translate(-50%, 1rem); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; background: var(--ink); color: var(--bg); padding: .55rem .9rem; border-radius: 8px; max-width: 90vw; font-weight: 600; z-index: 10; }
+.live-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.live-list h2 { font-size: 1rem; margin: .4rem 0; }
+.live-list ol { list-style: none; padding: 0; margin: 0; }
+.live-list li { display: flex; gap: .6rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.live-list li.live-mark { color: var(--muted); font-weight: 600; }
+.live-at { font-variant-numeric: tabular-nums; color: var(--muted); }
+.live-what { flex: 1; }
+.live-what.live-home { color: var(--pine); }
+.live-what.live-guest { color: var(--guest); }
+.live-per { font-size: .8rem; color: var(--muted); }
+.live-listactions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.live-page .source { margin-top: auto; }
+@media (max-width: 360px) { .live-group { grid-template-columns: 1fr; } }

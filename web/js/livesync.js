@@ -54,10 +54,15 @@ export function runningPeriod(live) {
 
 // Anpfiff: nächster Abschnitt nach dem letzten (1, 2, 3, 4 Verlängerung, 5 Penaltyschießen), oder ein bestimmter.
 // Ein laufender Abschnitt wird dabei beendet. Ein schon erfasster Abschnitt bekommt den neuen Anpfiff (korrigieren).
+// Mit dem Drittelende kommt der Torhüter zurück: offene Phasen enden dort
+function closePhases(live, at) {
+  for (const t of live.tags) if (LIVE_KEYS[t.key].phase && t.end == null && t.at <= at) t.end = at;
+}
+
 export function startPeriod(live, at, period = null) {
   const out = copy(live);
   const last = out.periods[out.periods.length - 1];
-  if (last && last.end == null) last.end = at;
+  if (last && last.end == null) { last.end = at; closePhases(out, at); }
   const p = period || (last ? last.period + 1 : 1);
   const have = out.periods.find(x => x.period === p);
   if (have) { have.start = at; have.end = null; } else out.periods.push({ period: p, start: at, end: null });
@@ -67,7 +72,7 @@ export function startPeriod(live, at, period = null) {
 
 export function endPeriod(live, at) {
   const out = copy(live), p = runningPeriod(out);
-  if (p != null) out.periods.find(x => x.period === p).end = at;
+  if (p != null) { out.periods.find(x => x.period === p).end = at; closePhases(out, at); }
   return out;
 }
 
@@ -248,4 +253,20 @@ export function applyLiveTags(ownTags, liveTags) {
   const { result, stats } = mergeTagLayer({ tags: own }, { tags: rest });
   const tags = result.tags.sort((a, b) => a.v - b.v);
   return { tags, stats: { added: stats.added, moved, unchanged, duplicates: stats.duplicates } };
+}
+
+// ----- Kurzstatistik für die Live-Seite -----
+
+// Zählt je Team, optional nur für einen Abschnitt (null = alle; Tags in Pausen zählen nur bei „alle“ mit).
+// { home: { shots, on, off, blocked, goal, faceoffs, turnovers }, guest: {…} }
+export function liveSummary(live, period = null) {
+  const zero = () => ({ shots: 0, on: 0, off: 0, blocked: 0, goal: 0, faceoffs: 0, turnovers: 0 });
+  const out = { home: zero(), guest: zero() };
+  for (const t of live.tags) {
+    if (period != null && livePeriodAt(live, t.at) !== period) continue;
+    const s = out[t.team];
+    if (!s) continue;
+    if (t.key === 'shot') { s.shots++; s[t.outcome]++; } else if (t.key === 'faceoff') s.faceoffs++; else if (t.key === 'turnover') s.turnovers++;
+  }
+  return out;
 }

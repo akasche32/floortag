@@ -210,7 +210,18 @@ Der Median ist robuster: Ein spät angetipptes oder ungewöhnliches Tor zieht be
 
 Reihenfolge: zuerst die gemeinsame Oberfläche als Relive im Video (siehe oben), dann die Live-Seite mit Uhrzeit. Beides nur für freigeschaltete Accounts.
 
-### Seite `live.html`
+### Seite `live.html` (Schritt 2, gebaut 14.12.2026)
+
+Umgesetzt in `web/live.html` und `web/js/live.js` (Styles `.live-*` in `app.css`), noch nicht verlinkt und ohne Freischaltung:
+
+- `live.html?spiel=58668` bzw. Eingabe der Spiel-ID, darunter die Spiele mit Live-Datei in diesem Browser. Gespeichert werden nur Teamnamen, Datum und Liga (`floortag-livegame:<Spiel>`), keine Spieler. Ohne Netz öffnet sich ein schon einmal geladenes Spiel aus diesem Speicher.
+- Je Team eine Hälfte in Teamfarbe: Schuss aufs Tor, daneben, geblockt, Tor; Bully gewonnen; Ballgewinn; Torhüter raus (umschaltbar auf „Torhüter wieder drin“). Darüber Zustand („1. Drittel läuft“, Zeit seit Anpfiff) und ein Knopf für Anpfiff bzw. Ende des Abschnitts (bis Penaltyschießen). Das Drittelende beendet offene Phasen „Torhüter raus“.
+- Der Hinweis über den Knöpfen steht immer da (Text je Zustand). Verschwand er beim Anpfiff, rutschten die Knöpfe nach oben, und der erste Tipp traf den falschen Knopf.
+- „Rückgängig“ nimmt jede Änderung zurück, auch Anpfiff und Drittelende (Verlauf der letzten 30 Stände, nur in der Sitzung). Kurze Meldung und Vibration nach jedem Tipp. „Liste“ zeigt alles mit Uhrzeit, neueste zuerst, mit Entfernen, „Live-Datei sichern“ (JSON) und „Anderes Spiel“. Zählung je Team für den laufenden Abschnitt.
+- Jeder Tipp wird sofort gespeichert (`floortag-live:<Spiel>`), Gerätekennung unter `floortag-live-device`. Bildschirm bleibt an (Screen Wake Lock, nach Rückkehr in den Tab neu angefordert). Ändert ein anderer Tab die Live-Datei, übernimmt die Seite sie.
+- Getestet im eingebauten Browser in Handygröße (hell und dunkel): Tippen, Phase an und aus, Rückgängig, Drittelende, Liste, Neuladen, Spiel ohne Netz, Umrechnen der gespeicherten Datei mit `liveToTags`. Auf echtem Handy noch nicht.
+
+Ursprünglicher Plan:
 
 - Spiel vorher wählen (Spielplan bzw. Spiel-ID). Teams und Ergebnisstruktur werden geladen und lokal gehalten, damit die Seite in der Halle ohne Netz weiterläuft.
 - Fürs Handy gebaut: große Knöpfe, eine Hälfte pro Team, fest nach Teamfarbe (nicht nach Spielfeldseite, sonst kippt es beim Seitenwechsel), hoher Kontrast.

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   newLive, newDeviceId, startPeriod, endPeriod, addLiveTag, undoLast, removeLiveTag, runningPeriod,
-  openLivePhase, endLivePhase, cleanLive, livePeriodAt, liveOffsets, liveToTags, applyLiveTags, LIVE_VERSION
+  openLivePhase, endLivePhase, cleanLive, livePeriodAt, liveOffsets, liveToTags, applyLiveTags, liveSummary, LIVE_VERSION
 } from '../web/js/livesync.js';
 
 // Anpfiff 1. Drittel um 18:00:00 Uhr (beliebiger fester Zeitpunkt), Zeiten in ms
@@ -193,4 +193,21 @@ test('Übernehmen: eigener Tag an fast gleicher Stelle gilt als derselbe', () =>
   const mine = r.tags.find(t => t.id === 'tmine');
   assert.equal(mine.outcome, 'on'); // leeres Ergebnis ergänzt
   assert.equal(mine.v, 665.6);      // eigene Zeit bleibt
+});
+
+test('Kurzstatistik je Team, gesamt und je Abschnitt', () => {
+  const live = sample();
+  const all = liveSummary(live);
+  assert.deepEqual(all.home, { shots: 1, on: 1, off: 0, blocked: 0, goal: 0, faceoffs: 0, turnovers: 0 });
+  assert.deepEqual(all.guest, { shots: 1, on: 0, off: 0, blocked: 0, goal: 1, faceoffs: 1, turnovers: 1 });
+  assert.equal(liveSummary(live, 1).guest.turnovers, 0); // in der Pause getippt
+  assert.equal(liveSummary(live, 2).guest.goal, 1);
+});
+
+test('Drittelende beendet eine offene Phase Torhüter raus', () => {
+  let live = startPeriod(newLive(1, 'x'), s(0));
+  live = addLiveTag(live, { key: 'empty_net', team: 'guest' }, s(1700)).live;
+  live = endPeriod(live, s(1750));
+  assert.equal(live.tags[0].end, s(1750));
+  assert.equal(openLivePhase(live, 'empty_net', 'guest'), null);
 });
