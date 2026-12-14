@@ -231,3 +231,9 @@ test('Feinversatz aus den schon übernommenen Tags ablesen', () => {
   const three = applyLiveTags([], liveToTags(addLiveTag(live, { key: 'turnover', team: 'home' }, s(80)).live, { ...opts, fine: -2 }).tags).tags;
   assert.equal(appliedFine(live, three, opts), -2);
 });
+
+test('cleanLive: gleiche Ausgabe wie ft_live_clean im Server (fixtures/live-clean.json)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const f = JSON.parse(await readFile(new URL('../fixtures/live-clean.json', import.meta.url), 'utf8'));
+  assert.equal(JSON.stringify(cleanLive(f.input)), JSON.stringify(f.expected));
+});

@@ -1,0 +1,24 @@
+{
+  "input": {
+    "v": 1, "game": 58668, "device": "abc123", "role": "egal", "clockOffset": 250, "seq": 2, "extra": "weg",
+    "periods": [
+      { "period": 1, "start": 1765468800000, "end": 1765470600000 },
+      { "period": 1, "start": 1765468801000 },
+      { "period": 2, "start": 1765471200000, "end": 1765471100000 },
+      { "period": 9, "start": 1765471200000 }
+    ],
+    "tags": [
+      { "id": "l1", "key": "shot", "team": "home", "outcome": "on", "at": 1765468865000, "name": "Spieler Heim 7" },
+      { "id": "l2", "key": "faceoff", "team": "guest", "outcome": "guest", "at": 1765468870000 },
+      { "id": "l3", "key": "faceoff", "team": "home", "outcome": "guest", "at": 1765468871000 },
+      { "id": "l4", "key": "turnover", "team": "guest", "outcome": "on", "at": 1765468900000 },
+      { "id": "l5", "key": "empty_net", "team": "home", "at": 1765470500000, "end": 1765470400000 },
+      { "id": "l6", "key": "goalie", "team": "home", "at": 1765468900000 },
+      { "id": "l1", "key": "turnover", "team": "home", "at": 1765468901000 },
+      { "id": "x7", "key": "turnover", "team": "home", "at": 1765468902000 },
+      { "id": "l8", "key": "shot", "team": "home", "outcome": "post", "at": 1765468903000 },
+      { "id": "l9", "key": "turnover", "team": "nobody", "at": 1765468904000 }
+    ]
+  },
+  "expected": {"v":1,"game":58668,"device":"abc123","role":"all","clockOffset":250,"periods":[{"period":1,"start":1765468800000,"end":1765470600000},{"period":2,"start":1765471200000,"end":null}],"tags":[{"id":"l1","key":"shot","team":"home","outcome":"on","at":1765468865000},{"id":"l2","key":"faceoff","team":"guest","outcome":"guest","at":1765468870000},{"id":"l4","key":"turnover","team":"guest","outcome":null,"at":1765468900000},{"id":"l5","key":"empty_net","team":"home","outcome":null,"at":1765470500000,"end":null}],"seq":5}
+}

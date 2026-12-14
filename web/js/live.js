@@ -11,6 +11,7 @@ import {
 import { esc } from './format.js';
 import { hasFeature } from './features.js';
 import { rememberReturn } from './account.js';
+import { pushLive, liveHash } from './livestore.js';
 
 const $ = s => document.querySelector(s);
 const LIVE_KEY = id => `floortag-live:${id}`;
@@ -35,6 +36,46 @@ function readJson(key) {
 }
 function save() {
   try { localStorage.setItem(LIVE_KEY(game.id), JSON.stringify(live)); } catch (e) { toast('Speichern ist fehlgeschlagen. Sichere die Live-Datei über „Liste“.'); }
+  schedulePush();
+}
+
+// ----- Abgleich mit dem Account (api/live.php) -----
+// Nach jeder Änderung mit kurzer Pause hochladen; ohne Netz beim nächsten Tipp, bei „online“ bzw. beim Verlassen der Seite.
+// Welcher Stand schon am Account liegt, steht als Prüfsumme unter floortag-live-sent:<Spiel>.
+const SENT_KEY = id => `floortag-live-sent:${id}`;
+let pushTimer = 0, pushing = false;
+let pushInfo = { at: null, problem: null }; // problem: 'offline' oder Fehlermeldung des Servers
+function schedulePush(delay = 2000) {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushNow, delay);
+}
+async function pushNow({ keepalive = false } = {}) {
+  if (!game || !live || (!live.tags.length && !live.periods.length) || pushing) return;
+  const g = game.id, h = liveHash(live);
+  if (localStorage.getItem(SENT_KEY(g)) === h) { renderSync(); return; }
+  pushing = true;
+  try {
+    await pushLive(live, { keepalive });
+    localStorage.setItem(SENT_KEY(g), h);
+    pushInfo = { at: Date.now(), problem: null };
+  } catch (e) {
+    pushInfo = { at: pushInfo.at, problem: e.status ? e.message : 'offline' };
+  } finally { pushing = false; }
+  if (game && game.id === g) {
+    renderSync();
+    if (liveHash(live) !== h && !pushInfo.problem) schedulePush(); // währenddessen getippt
+  }
+}
+function renderSync() {
+  const el = $('#liveSync');
+  if (!el || !game) return;
+  const sent = localStorage.getItem(SENT_KEY(game.id)) === liveHash(live);
+  el.classList.toggle('live-sync-warn', !sent && !!pushInfo.problem);
+  el.textContent = !live.tags.length && !live.periods.length ? ''
+    : sent ? `Am Account gesichert${pushInfo.at ? ` um ${clockTime(pushInfo.at)}` : ''}.`
+      : pushInfo.problem === 'offline' ? 'Noch nicht am Account: kein Netz. Wird nachgeholt, gespeichert ist alles auf diesem Gerät.'
+        : pushInfo.problem ? `Noch nicht am Account: ${pushInfo.problem}`
+          : 'Wird gleich am Account gesichert …';
 }
 
 // Nur Teamnamen und Eckdaten des Spiels, keine Spieler
@@ -144,6 +185,7 @@ function render() {
   }
   $('#undoBtn').disabled = !undo.length;
   if (!$('#liveList').hidden) renderList();
+  renderSync();
 }
 
 function tick() {
@@ -244,8 +286,10 @@ async function open(id) {
   $('#guestName').textContent = game.guest;
   $('#livePick').hidden = true;
   $('#livePad').hidden = false;
+  pushInfo = { at: null, problem: null };
   render();
   keepAwake();
+  schedulePush(0);
 }
 
 $('#pickForm').addEventListener('submit', e => {
@@ -267,7 +311,11 @@ $('#listBtn').addEventListener('click', () => {
 $('#liveItems').addEventListener('click', onList);
 $('#saveFileBtn').addEventListener('click', saveFile);
 $('#otherGameBtn').addEventListener('click', () => { history.replaceState(null, '', 'live.html'); showPick(); });
-document.addEventListener('visibilitychange', keepAwake);
+document.addEventListener('visibilitychange', () => {
+  keepAwake();
+  if (document.visibilityState === 'hidden') pushNow({ keepalive: true }); // App gewechselt oder Bildschirm aus
+});
+window.addEventListener('online', () => pushNow());
 // Live-Datei in einem anderen Tab geändert: übernehmen, damit nichts überschrieben wird
 window.addEventListener('storage', e => {
   if (game && e.key === LIVE_KEY(game.id)) { live = cleanLive(readJson(e.key)) || live; undo = []; render(); }

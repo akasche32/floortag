@@ -318,6 +318,10 @@ Ursprünglicher Plan:
 
 - Service Worker, damit die Live-Seite nach einmaligem Laden ohne Netz startet (bisher gibt es nur das Manifest).
 - **iOS:** Die Home-Bildschirm-App hat einen eigenen `localStorage`, getrennt von Safari. Wer in der App tippt und in Safari abgleicht, findet nichts. Lösung: Abgleich über den Account (wie Stände und Sterne), ohne Account Export und Import der Live-Datei.
+- **Abgleich über den Account (gebaut 14.12.2026, Schritt 4b):** Migration 14 mit Tabelle `live_captures` (Account, Spiel, Gerät, Live-Datei als JSON, Zahl der Tags, Datum), Logik in `web/api/lib/live.php`, Schnittstelle `web/api/live.php` (GET Übersicht bzw. `?spiel=`, POST `put`/`delete`; nur angemeldet und freigeschaltet, das prüft der Server selbst; 60 Schreibvorgänge pro Minute, höchstens 300 Erfassungen je Account, 400 kB). Jedes Gerät schreibt nur seine eigene Zeile (Kennung `device`), deshalb ohne Revision und ohne Zusammenführen. `ft_live_clean` prüft dasselbe wie `cleanLive`; beide Tests vergleichen mit `fixtures/live-clean.json` (der Server lehnt eine ungültige Gerätekennung ab, der Browser setzt dann `x`). Fällt mit dem Account weg; nach dem Zurücknehmen der Freischaltung bleiben die Daten, sind aber nicht erreichbar.
+- `live.html` lädt nach jeder Änderung mit 2 s Pause hoch (`js/livestore.js`, `pushLive`), beim Öffnen, bei `online` und beim Verlassen der Seite (`keepalive`). Welcher Stand am Account liegt, merkt `floortag-live-sent:<Spiel>` als Prüfsumme (`liveHash`). Eine Zeile unter den Knöpfen sagt „Am Account gesichert um …“ bzw. „Noch nicht am Account: kein Netz …“.
+- Der Bereich in der Spielansicht holt alle Erfassungen des Spiels vom Account (`fetchLive`) und legt sie mit der aus diesem Browser zusammen (`combineCaptures`: für das Gerät dieses Browsers gilt die Fassung im Browser, dann nach Zahl der Tags). Bei mehreren wählt man eine aus; „Andere Live-Datei laden“ bleibt für den Weg ohne Account.
+- Getestet im eingebauten Browser mit einem freigeschalteten Account: Hochladen, ohne Netz und nachgeholt, zweite Erfassung als anderes Gerät, Auswahl, Laptop ohne eigene Erfassung bekommt beide vom Account.
 
 ### Später denkbar
 

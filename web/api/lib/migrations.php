@@ -326,5 +326,20 @@ function ft_migrations(): array {
                 FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
             ){table}'));
         },
+
+        // 14: Live-Erfassungen am Account (live.html): je Account, Spiel und Gerät eine Live-Datei als JSON.
+        // Jedes Gerät schreibt nur seine eigene Zeile, deshalb ohne Revision; nur für freigeschaltete Accounts.
+        14 => function (PDO $db): void {
+            $db->exec(ft_ddl($db, 'CREATE TABLE live_captures (
+                user_id {ref} NOT NULL,
+                game_id INTEGER NOT NULL,
+                device VARCHAR(12){bin} NOT NULL,
+                data_json {longtext} NOT NULL,
+                tags INTEGER NOT NULL,
+                updated VARCHAR(20) NOT NULL,
+                PRIMARY KEY (user_id, game_id, device),
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            ){table}'));
+        },
     ];
 }

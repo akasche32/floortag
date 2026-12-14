@@ -1,10 +1,12 @@
 // ===== Bereich „Live-Erfassung übernehmen“ in der Spielansicht (Modus Analyse) =====
-// Holt die Live-Datei des Spiels (live.html, gespeichert unter floortag-live:<Spiel>, oder als Datei geladen),
+// Holt die Live-Erfassungen des Spiels (aus diesem Browser, floortag-live:<Spiel>, vom Account über livestore.js
+// oder als Datei geladen),
 // rechnet sie je Drittel über den Drittelbeginn im Sync in Videozeit um (livesync.js) und übernimmt sie in die Tags.
 // Fehlt ein Drittelbeginn, setzt „Jetzt setzen“ ihn im Sync an der aktuellen Videostelle (wie die Drittelleiste).
 // Nur für freigeschaltete Accounts (Beta, features.js); ohne Live-Datei mit Verweis auf live.html und „Live-Datei laden“.
 import { cleanLive, liveToTags, applyLiveTags, suggestStarts, livePeriodAt, appliedFine } from './livesync.js';
 import { esc, fmt } from './format.js';
+import { combineCaptures, fetchLive } from './livestore.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const periodName = p => (p <= 3 ? `${p}. Drittel` : p === 4 ? 'Verlängerung' : 'Penaltyschießen');
@@ -25,19 +27,51 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
   const panel = section.querySelector('[data-panel]');
   let key = null;    // Spiel und Video, für die live und fine gelten
   let live = null, fromFile = false, fine = 0;
+  let captures = []; // Erfassungen dieses Spiels: dieser Browser und Account (combineCaptures), live ist die gewählte
 
   // Feinversatz aus schon übernommenen Tags, sonst 0 (geht so beim Neuladen nicht verloren)
   const inferFine = cur => (live ? appliedFine(live, cur.tags, { periods: cur.periods }) : 0);
+
+  function readLocal(gameId) {
+    try { return cleanLive(JSON.parse(localStorage.getItem(`floortag-live:${gameId}`))); } catch (e) { return null; }
+  }
 
   function load(cur) {
     const k = `${cur.gameId}:${cur.videoId}`;
     if (key === k) return;
     if (!key || key.split(':')[0] !== String(cur.gameId)) {
       fromFile = false;
-      try { live = cleanLive(JSON.parse(localStorage.getItem(`floortag-live:${cur.gameId}`))); } catch (e) { live = null; }
+      captures = combineCaptures(readLocal(cur.gameId));
+      live = captures.length ? captures[0].live : null;
+      loadRemote(cur.gameId);
     }
     key = k;
     fine = inferFine(cur);
+  }
+
+  // Erfassungen vom Account dazuholen (andere Geräte, Home-Bildschirm-App); ohne Netz bleibt es beim Browser
+  async function loadRemote(gameId) {
+    let remote;
+    try { remote = await fetchLive(gameId); } catch (e) { return; }
+    const cur = current();
+    if (!cur || cur.gameId !== gameId || fromFile) return;
+    const chosen = live && live.device;
+    captures = combineCaptures(readLocal(gameId), remote);
+    const pick = captures.find(c => c.device === chosen) || captures[0];
+    live = pick ? pick.live : null;
+    fine = inferFine(cur);
+    update();
+  }
+
+  // Mehrere Erfassungen (z. B. Safari und Home-Bildschirm-App, zwei Erfasser): eine wählen
+  function renderChoice() {
+    if (fromFile || captures.length < 2) return '';
+    const opt = c => {
+      const when = c.here ? 'in diesem Browser' : `am Account${c.updated ? `, ${new Date(c.updated).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}`;
+      return `<label class="check"><input type="radio" name="liveCapture" value="${esc(c.device)}"${live && live.device === c.device ? ' checked' : ''}>`
+        + ` Gerät ${esc(c.device)} · ${plural(c.tags, 'Tag', 'Tags')} · ${esc(when)}</label>`;
+    };
+    return `<fieldset class="live-choice"><legend>Es gibt ${captures.length} Erfassungen zu diesem Spiel. Übernehmen:</legend>${captures.map(opt).join('')}</fieldset>`;
   }
 
   function update() {
@@ -54,7 +88,7 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
       + ` Danach richtest du die Tags hier am Video aus.</p>`
       + `<div class="export-actions"><a class="btn" href="live.html?spiel=${encodeURIComponent(cur.gameId)}">Live erfassen</a>`
       + `<label class="btn ghost file-btn">Live-Datei laden<input type="file" data-live-file accept=".json,application/json"></label></div>`
-      + `<p class="note">Live erfasst auf einem anderen Gerät oder in der Home-Bildschirm-App? Sichere dort unter „Liste“ die Live-Datei und lade sie hier.</p>`;
+      + `<p class="note">Erfassungen von anderen Geräten kommen über deinen Account hierher. Klappt das nicht, sichere dort unter „Liste“ die Live-Datei und lade sie hier.</p>`;
   }
 
   function compute(cur) {
@@ -87,7 +121,7 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
     const preview = r.tags.slice(0, 3).map(t => `<li><button type="button" class="btn ghost small" data-live-seek="${Math.max(0, t.v - 3)}">${fmt(t.v)}</button> `
       + `${esc(LABEL[t.code] || t.code)}${t.code === 'shot' ? ` ${SHOT[t.outcome]}` : ''} ${esc(cur.teamShort(t.team))}</li>`).join('');
     const have = new Set(cur.tags.map(t => t.id)), done = r.tags.filter(t => have.has(t.id)).length;
-    return `<p class="note">Live-Datei vom ${esc(day)}${fromFile ? ' (aus einer Datei)' : ''} mit ${plural(live.tags.length, 'Tag', 'Tags')}.`
+    return renderChoice() + `<p class="note">Live-Datei vom ${esc(day)}${fromFile ? ' (aus einer Datei)' : ''} mit ${plural(live.tags.length, 'Tag', 'Tags')}.`
       + ` Die Tags werden je Drittel am Anpfiff ausgerichtet.</p>`
       + `<ul class="live-periods">${rows}</ul>`
       + (r.tags.length ? `<p class="note">Prüf die ersten Tags im Video. Liegen alle gleich daneben, verschieb sie gemeinsam:</p>`
@@ -122,6 +156,11 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
     else if (b.dataset.liveFine) { fine += Number(b.dataset.liveFine); update(); } else if ('liveApply' in b.dataset) applyNow();
   });
   section.addEventListener('change', async e => {
+    if (e.target.name === 'liveCapture') {
+      const c = captures.find(x => x.device === e.target.value), cur = current();
+      if (c && cur) { live = c.live; fine = inferFine(cur); update(); }
+      return;
+    }
     const input = e.target.closest('[data-live-file]');
     if (!input || !input.files[0]) return;
     const f = input.files[0];

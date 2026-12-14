@@ -956,3 +956,8 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .live-periods li, .live-preview li { margin: .35rem 0; font-size: .92rem; }
 .live-warn { color: var(--danger); font-size: .85rem; }
 .live-fine { display: flex; align-items: center; gap: .5rem; margin: .4rem 0; font-size: .92rem; }
+.live-sync { margin: 0; min-height: 1.3em; text-align: center; }
+.live-sync.live-sync-warn { color: var(--estimate); }
+.live-choice { border: 1px solid var(--line); border-radius: 6px; padding: .4rem .7rem .6rem; margin: .4rem 0 .6rem; }
+.live-choice legend { font-size: .9rem; padding: 0 .3rem; }
+.live-choice label { display: block; margin: .25rem 0; font-size: .92rem; }

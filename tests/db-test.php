@@ -17,6 +17,7 @@ require __DIR__ . '/../web/api/lib/mail.php';
 require __DIR__ . '/../web/api/lib/passkeys.php';
 require __DIR__ . '/../web/api/lib/favorites.php';
 require __DIR__ . '/../web/api/lib/features.php';
+require __DIR__ . '/../web/api/lib/live.php';
 
 $fails = 0;
 function check(string $name, bool $ok, string $detail = ''): void {
@@ -624,6 +625,43 @@ try {
     ft_feature_grant($db, 'beta@example.org', 'live');
     ft_delete_user($db, $bu);
     check('Account löschen nimmt die Freischaltungen mit', (int) $db->query('SELECT COUNT(*) FROM user_features')->fetchColumn() === 0);
+
+    // ===== Live-Erfassungen am Account (lib/live.php) =====
+    $lvErr = function (callable $f): ?int { try { $f(); return null; } catch (FtLiveError $e) { return $e->status; } };
+    $lf = json_decode(file_get_contents(__DIR__ . '/../fixtures/live-clean.json'), true);
+    check('Live: Prüfung wie cleanLive im Browser (fixtures/live-clean.json)',
+        json_encode(ft_live_clean($lf['input']), JSON_UNESCAPED_SLASHES) === json_encode($lf['expected'], JSON_UNESCAPED_SLASHES),
+        json_encode(ft_live_clean($lf['input'])));
+    check('Live: ohne Gerätekennung bzw. falsche Version keine Live-Datei', ft_live_clean(['device' => 'A!'] + $lf['input']) === null
+        && ft_live_clean(['v' => 2] + $lf['input']) === null && ft_live_clean(['game' => '58668'] + $lf['input']) === null);
+    ft_login_request($db, 'live1@example.org', $send, 'x');
+    preg_match('/#code=([\w-]+)/', end($sentMails)[2], $lm);
+    $lu = ft_login_verify($db, $lm[1])['user']['id'];
+    ft_login_request($db, 'live2@example.org', $send, 'x');
+    preg_match('/#code=([\w-]+)/', end($sentMails)[2], $lm2);
+    $lu2 = ft_login_verify($db, $lm2[1])['user']['id'];
+    check('Live: ohne Freischaltung weder schreiben noch lesen', $lvErr(fn() => ft_live_put($db, $lu, $lf['input'])) === 403
+        && $lvErr(fn() => ft_live_get($db, $lu, 58668)) === 403 && $lvErr(fn() => ft_live_list($db, $lu)) === 403);
+    ft_feature_grant($db, 'live1@example.org', 'live'); ft_feature_grant($db, 'live2@example.org', 'live');
+    $put = ft_live_put($db, $lu, $lf['input']);
+    check('Live: speichern gibt die geprüfte Fassung zurück', $put['device'] === 'abc123' && $put['data'] === $lf['expected']);
+    $phone = ['device' => 'phone1', 'tags' => [$lf['input']['tags'][0]]] + $lf['input'];
+    ft_live_put($db, $lu, $phone);
+    ft_live_put($db, $lu, ['tags' => array_slice($lf['input']['tags'], 0, 2)] + $phone);
+    $got = ft_live_get($db, $lu, 58668);
+    check('Live: je Gerät eine Zeile, neu Hochladen ersetzt', count($got) === 2 && count(array_column($got, 'device', 'device')) === 2
+        && count(array_values(array_filter($got, fn($g) => $g['device'] === 'phone1'))[0]['data']['tags']) === 2);
+    $list = ft_live_list($db, $lu);
+    check('Live: Übersicht ohne Inhalte', count($list) === 2 && $list[0]['game'] === 58668 && !isset($list[0]['data']) && is_int($list[0]['tags']));
+    check('Live: privat, andere Accounts sehen nichts', ft_live_get($db, $lu2, 58668) === [] && ft_live_list($db, $lu2) === []);
+    check('Live: kaputte Datei abgelehnt', $lvErr(fn() => ft_live_put($db, $lu, ['v' => 1])) === 400);
+    check('Live: Gerät löschen, fremdes nicht', ft_live_delete($db, $lu2, 58668, 'phone1') === false && ft_live_delete($db, $lu, 58668, 'phone1') === true
+        && count(ft_live_get($db, $lu, 58668)) === 1);
+    ft_feature_revoke($db, 'live1@example.org', 'live');
+    check('Live: nach dem Zurücknehmen kein Zugriff, die Daten bleiben', $lvErr(fn() => ft_live_get($db, $lu, 58668)) === 403
+        && (int) $db->query('SELECT COUNT(*) FROM live_captures')->fetchColumn() === 1);
+    ft_delete_user($db, $lu); ft_delete_user($db, $lu2);
+    check('Account löschen nimmt die Live-Erfassungen mit', (int) $db->query('SELECT COUNT(*) FROM live_captures')->fetchColumn() === 0);
 
     // ===== Mail (lib/mail.php) =====
     $msg = ft_mail_message('noreply@example.org', 'a@b.de', 'Anmelden bei FloorTag', "Zeile 1\n.Punkt\nÄ", 0);
