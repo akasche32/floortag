@@ -961,3 +961,7 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .live-choice { border: 1px solid var(--line); border-radius: 6px; padding: .4rem .7rem .6rem; margin: .4rem 0 .6rem; }
 .live-choice legend { font-size: .9rem; padding: 0 .3rem; }
 .live-choice label { display: block; margin: .25rem 0; font-size: .92rem; }
+.live-help { max-width: 40rem; margin: 1rem auto 0; padding: 0 1rem; font-size: .92rem; }
+.live-help summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
+.live-help ol { margin: .3rem 0 0; padding-left: 1.3rem; }
+.live-help li { margin: .35rem 0; }

@@ -1,6 +1,7 @@
 // ===== Anleitung je Modus =====
 // Wird beim ersten Mal je Modus automatisch gezeigt (gemerkt im Browser) und ist jederzeit über „?“ erreichbar.
 // target: CSS-Selektor, zu dem „Zeigen“ scrollt und den es kurz hervorhebt.
+// feature: Schritt nur für freigeschaltete Accounts (Beta, features.js), z. B. 'live'.
 
 export const GUIDES = {
   sync: {
@@ -40,6 +41,7 @@ export const GUIDES = {
       { title: 'Tor beschreiben', text: 'Unter der Aufstellung beschreibst du jedes Tor mit den Begriffen des Open Floorball Vocabulary: Entstehung, letzte Vorlage, Schusstechnik und je nach Profil mehr. Basis sind drei Klicks, Erweitert und Detail fragen genauer. Spielstärke und Spielkontext ergänzt FloorTag selbst. Mit „Nächstes offenes Tor“ bzw. Taste G gehst du die Tore der Reihe nach durch, das Video springt jeweils zur Szene. „Tore beschreiben“ in der Übersicht steigt direkt beim ersten offenen Tor ein; der Reiter „Tore“ der Übersicht zeigt alle Tore aus allen deinen Spielen zum Beschreiben am Stück. Sind alle Tore beschrieben, zeigt die Übersicht das Profil, z. B. „Stufe 2 · Tags (Basis)“.', target: '#events' },
       { title: 'Export und Teilen', text: 'Unter „Videoanalyse und Schnitt“ lädst du Sportscode-XML (Nacsport, Spiideo), CSV oder eine Schnittliste für DaVinci Resolve herunter. „Link teilen“ öffnet Spiel und Tags für andere zum Ansehen.', target: '.export.analysis' },
       { title: 'Im Team teilen', text: 'Angemeldet gibst du unter „Im Team teilen“ deinen Stand dieses Spiels für ein Team frei. Die Mitglieder sehen deine Tags und Torbeschreibungen dann auf der Szenen-Seite und auf der Teamseite, immer den aktuellen Stand und nur lesend. Haken raus nimmt die Freigabe sofort zurück.', target: '#teamShare' },
+      { title: 'Live-Erfassung übernehmen', feature: 'live', text: 'Hast du während des Spiels auf dem Handy mitgetippt („Live erfassen“), holst du die Tags unter „Live-Erfassung übernehmen“ ans Video. Sie sind mit der Uhrzeit gespeichert und werden je Drittel am Anpfiff ausgerichtet: Fehlt der Anpfiff eines Drittels im Sync, spul dorthin und klick „Jetzt setzen“. Prüf dann die ersten Tags im Video; liegen alle gleich daneben, verschieb sie mit dem Feinversatz gemeinsam. „Tags übernehmen“ legt sie zu deinen Tags, Spieler und Ort trägst du wie sonst nach. Erneut übernehmen verschiebt nur die Zeiten, deine Nachträge bleiben. Erfassungen von anderen Geräten kommen über deinen Account; gibt es mehrere, wählst du eine aus.', target: '#liveImport' },
       { title: 'Für die Community', text: 'Angemeldet veröffentlichst du unter „Für die Community veröffentlichen“ deine Tags und Torbeschreibungen dieses Videos für alle, als Momentaufnahme und ohne deinen Namen. Spieler, Aufstellungen, Torhüter und Kommentare bleiben dabei immer bei dir. Andere sehen die Tags auf der Szenen-Seite, wenn sie keine eigenen haben. Jede Veröffentlichung ist eine neue Version; „Zurückziehen“ löscht alle. Voraussetzung ist ein veröffentlichter Sync.', target: '#community' }
     ],
     tips: [

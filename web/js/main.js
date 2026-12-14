@@ -144,7 +144,7 @@ function renderHelp() {
     <div class="help-head"><h2 id="helpTitle">So funktioniert FloorTag</h2><button class="help-close" data-help-close aria-label="Anleitung schließen">✕</button></div>
     <div class="segbtns help-tabs">${Object.entries(GUIDES).map(([k, v]) => `<button data-help-mode="${k}" aria-pressed="${k === helpMode}">${esc(v.label)}</button>`).join('')}</div>
     <p class="help-intro">${esc(g.intro)}</p>
-    <ol class="help-steps">${g.steps.map((s, i) => `<li><div class="step"><div><strong>${esc(s.title)}</strong><p>${esc(s.text)}</p></div>${
+    <ol class="help-steps">${g.steps.map((s, i) => (s.feature === 'live' && !ui.liveFeature) ? '' : `<li><div class="step"><div><strong>${esc(s.title)}</strong><p>${esc(s.text)}</p></div>${
       s.target && visible(s.target) ? `<button class="btn small ghost" data-help-show="${i}">Zeigen</button>` : ''}</div></li>`).join('')}</ol>
     ${g.tips.length ? `<h3>Tipps</h3><ul class="help-tips">${g.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     <div class="help-foot"><button class="btn" data-help-close>Los geht’s</button></div>`;
