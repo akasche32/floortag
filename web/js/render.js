@@ -33,7 +33,14 @@ function badgeClass(label) {
   return '';
 }
 
+// Weitere Bereiche, die nach jedem renderAll nachziehen (z. B. „Wie live erfassen“ in relive.js)
+const afterHooks = [];
+export function afterRender(fn) { afterHooks.push(fn); }
 export function renderAll() {
+  renderMain();
+  for (const fn of afterHooks) fn();
+}
+function renderMain() {
   document.body.dataset.mode = ui.mode;
   document.querySelectorAll('.modes [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === ui.mode)));
   $('#shareBtn').hidden = !state.game; // Teilen erst, wenn ein Spiel geladen ist

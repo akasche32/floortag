@@ -965,3 +965,37 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .live-help summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
 .live-help ol { margin: .3rem 0 0; padding-left: 1.3rem; }
 .live-help li { margin: .35rem 0; }
+
+/* „Wie live erfassen“ (Relive, js/relive.js): Video und große Knöpfe gleichzeitig.
+   Hochkant (Handy, Tablet): Video bleibt oben stehen, darunter die Knöpfe. Quer (Tablet, Laptop): nebeneinander. */
+.relive-entry { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: 0 0 .8rem; }
+.relive-entry .note { flex: 1; min-width: 14rem; margin: 0; font-size: .85rem; }
+.relive { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.relive .live-teamname { font-size: 1.05rem; }
+.relive-note { margin: 0; font-size: .82rem; }
+body.relive #app > .side,
+body.relive #app > .stage > :is(.videorow, .strip, .shotbar, .tagbar, .periods, .keys, .relive-entry) { display: none !important; }
+body.relive #app { grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .6rem; }
+body.relive #app > .stage { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: .2rem; }
+body.relive .transport { margin: .4rem 0 0; }
+/* Video so groß wie möglich, aber mit Bedienleiste und Knöpfen im Bild */
+body.relive .player-wrap { width: min(100%, calc((100dvh - 24rem) * 16 / 9)); min-width: min(100%, 18rem); margin-inline: auto; }
+@media (max-width: 600px) {
+  body.relive .transport :is([data-seek="-30"], [data-seek="30"], .rates) { display: none; }
+  body.relive .relive-note { display: none; }
+}
+@media (orientation: landscape) and (min-width: 760px) {
+  body.relive #app { grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); align-items: start; }
+  body.relive #app > .stage { position: sticky; top: .6rem; }
+  body.relive .player-wrap { width: min(100%, calc((100dvh - 9rem) * 16 / 9)); }
+  body.relive #app > .relive { position: sticky; top: .6rem; max-height: calc(100dvh - 1.2rem); overflow-y: auto; }
+  body.relive .relive .live-teams { flex: none; }
+}
+/* Tablet hochkant: Knöpfe kompakt (Schüsse in einer Reihe, die übrigen drei nebeneinander), damit alles unter das Video passt */
+@media (orientation: portrait) and (min-width: 700px) {
+  body.relive .player-wrap { width: min(100%, calc((100dvh - 40rem) * 16 / 9)); }
+  .relive .live-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
+  .relive .live-team > :is(.live-teamname, .live-group, .live-count) { grid-column: 1 / -1; }
+  .relive .live-group { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .relive .live-team button { min-height: 52px; padding: .2rem; line-height: 1.15; }
+}

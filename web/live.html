@@ -59,36 +59,8 @@
   </div>
   <p id="liveHint" class="live-hint"></p>
 
-  <div class="live-teams">
-    <section class="live-team" data-team="home" aria-labelledby="homeName">
-      <h2 id="homeName" class="live-teamname">Heim</h2>
-      <div class="live-group" role="group" aria-label="Schuss">
-        <span class="live-grouplabel">Schuss</span>
-        <button type="button" data-key="shot" data-outcome="on">aufs Tor</button>
-        <button type="button" data-key="shot" data-outcome="off">daneben</button>
-        <button type="button" data-key="shot" data-outcome="blocked">geblockt</button>
-        <button type="button" data-key="shot" data-outcome="goal" class="live-goal">Tor</button>
-      </div>
-      <button type="button" data-key="faceoff" class="live-wide">Bully gewonnen</button>
-      <button type="button" data-key="turnover" class="live-wide">Ballgewinn</button>
-      <button type="button" data-key="empty_net" class="live-wide live-phase">Torhüter raus</button>
-      <p class="live-count" data-count></p>
-    </section>
-    <section class="live-team" data-team="guest" aria-labelledby="guestName">
-      <h2 id="guestName" class="live-teamname">Gast</h2>
-      <div class="live-group" role="group" aria-label="Schuss">
-        <span class="live-grouplabel">Schuss</span>
-        <button type="button" data-key="shot" data-outcome="on">aufs Tor</button>
-        <button type="button" data-key="shot" data-outcome="off">daneben</button>
-        <button type="button" data-key="shot" data-outcome="blocked">geblockt</button>
-        <button type="button" data-key="shot" data-outcome="goal" class="live-goal">Tor</button>
-      </div>
-      <button type="button" data-key="faceoff" class="live-wide">Bully gewonnen</button>
-      <button type="button" data-key="turnover" class="live-wide">Ballgewinn</button>
-      <button type="button" data-key="empty_net" class="live-wide live-phase">Torhüter raus</button>
-      <p class="live-count" data-count></p>
-    </section>
-  </div>
+  <!-- Knöpfe je Team aus js/livepad.js (gemeinsam mit „Wie live erfassen“ in der Spielansicht) -->
+  <div id="liveTeams" class="live-teams"></div>
 
   <div class="live-bottom">
     <button id="undoBtn" class="btn ghost" type="button" disabled>Rückgängig</button>

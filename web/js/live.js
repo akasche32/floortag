@@ -8,6 +8,7 @@ import {
   newLive, newDeviceId, cleanLive, startPeriod, endPeriod, addLiveTag, removeLiveTag, runningPeriod,
   openLivePhase, endLivePhase, livePeriodAt, liveSummary
 } from './livesync.js';
+import { padTeamHtml, padTap, padText, countText, periodName } from './livepad.js';
 import { esc } from './format.js';
 import { hasFeature } from './features.js';
 import { rememberReturn } from './account.js';
@@ -104,20 +105,13 @@ async function loadGame(id) {
 
 // ----- Texte -----
 
-const SHOT = { on: 'aufs Tor', off: 'daneben', blocked: 'geblockt', goal: 'Tor' };
 const short = team => (team === 'home' ? game.homeShort : game.guestShort);
-const periodName = p => (p <= 3 ? `${p}. Drittel` : p === 4 ? 'Verlängerung' : 'Penaltyschießen');
 const nextPeriod = () => (live.periods.length ? live.periods[live.periods.length - 1].period + 1 : 1);
 
 function tagText(t) {
-  if (t.key === 'shot') return t.outcome === 'goal' ? `Tor ${short(t.team)}` : `Schuss ${short(t.team)} ${SHOT[t.outcome]}`;
-  if (t.key === 'faceoff') return `Bully gewonnen ${short(t.team)}`;
-  if (t.key === 'turnover') return `Ballgewinn ${short(t.team)}`;
-  if (t.key === 'empty_net') return `Torhüter raus ${short(t.team)}${t.end ? ` (bis ${clockTime(t.end)})` : ''}`;
-  return t.key;
+  return padText(t, short) + (t.key === 'empty_net' && t.end ? ` (bis ${clockTime(t.end)})` : '');
 }
 const dateDe = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('.') : iso || '');
-const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
 const clockTime = ms => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 function since(ms) {
   const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
@@ -176,8 +170,7 @@ function render() {
   for (const team of ['home', 'guest']) {
     const box = document.querySelector(`.live-team[data-team="${team}"]`);
     const s = sum[team];
-    box.querySelector('[data-count]').textContent =
-      `${run ? periodName(run) : 'Gesamt'}: ${n(s.shots, 'Schuss', 'Schüsse')} (${s.on + s.goal} aufs Tor), ${n(s.faceoffs, 'Bully', 'Bullys')}, ${n(s.turnovers, 'Ballgewinn', 'Ballgewinne')}`;
+    box.querySelector('[data-count]').textContent = countText(s, run ? periodName(run) : 'Gesamt');
     const en = box.querySelector('[data-key="empty_net"]'), open = openLivePhase(live, 'empty_net', team);
     en.textContent = open ? 'Torhüter wieder drin' : 'Torhüter raus';
     en.classList.toggle('active', !!open);
@@ -214,15 +207,14 @@ function renderList() {
 // ----- Bedienung -----
 
 function onPad(e) {
-  const b = e.target.closest('button[data-key]');
-  if (!b) return;
-  const team = b.closest('.live-team').dataset.team, key = b.dataset.key, now = Date.now();
+  const tap = padTap(e.target.closest('button[data-key]'));
+  if (!tap) return;
+  const { key, team } = tap, now = Date.now();
   if (key === 'empty_net') {
     const open = openLivePhase(live, 'empty_net', team);
     if (open) { change(endLivePhase(live, open.id, now), `Torhüter ${short(team)} wieder drin`); return; }
   }
-  const outcome = key === 'faceoff' ? team : b.dataset.outcome || null;
-  const r = addLiveTag(live, { key, team, outcome }, now);
+  const r = addLiveTag(live, tap, now);
   change(r.live, tagText(r.tag) + (runningPeriod(live) ? '' : ' (in der Pause)'));
 }
 
@@ -282,8 +274,7 @@ async function open(id) {
   undo = [];
   document.title = `FloorTag · Live ${game.homeShort} – ${game.guestShort}`;
   $('#liveMatch').textContent = `${game.homeShort} – ${game.guestShort}`;
-  $('#homeName').textContent = game.home;
-  $('#guestName').textContent = game.guest;
+  $('#liveTeams').innerHTML = padTeamHtml('home', game.home) + padTeamHtml('guest', game.guest);
   $('#livePick').hidden = true;
   $('#livePad').hidden = false;
   pushInfo = { at: null, problem: null };

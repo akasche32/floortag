@@ -15,6 +15,7 @@
 //     seq }                                        // Zähler für die nächste Tag-ID
 
 import { mergeTagLayer } from './merge.js';
+import { padCounts } from './livepad.js';
 
 export const LIVE_VERSION = 1;
 
@@ -260,15 +261,7 @@ export function applyLiveTags(ownTags, liveTags) {
 // Zählt je Team, optional nur für einen Abschnitt (null = alle; Tags in Pausen zählen nur bei „alle“ mit).
 // { home: { shots, on, off, blocked, goal, faceoffs, turnovers }, guest: {…} }
 export function liveSummary(live, period = null) {
-  const zero = () => ({ shots: 0, on: 0, off: 0, blocked: 0, goal: 0, faceoffs: 0, turnovers: 0 });
-  const out = { home: zero(), guest: zero() };
-  for (const t of live.tags) {
-    if (period != null && livePeriodAt(live, t.at) !== period) continue;
-    const s = out[t.team];
-    if (!s) continue;
-    if (t.key === 'shot') { s.shots++; s[t.outcome]++; } else if (t.key === 'faceoff') s.faceoffs++; else if (t.key === 'turnover') s.turnovers++;
-  }
-  return out;
+  return padCounts(live.tags.filter(t => period == null || livePeriodAt(live, t.at) === period));
 }
 
 // Vorschlag für fehlende Drittelbeginne im Video: Läuft das Video zwischen zwei Abschnitten durch (Livestream ohne

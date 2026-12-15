@@ -9,7 +9,7 @@ import { CATALOG, normalizePanel, togglePanelKey, codeOf, addTag, findTag, updat
 import { buildClips, toSportscodeXml, toCsv, toEdl } from './export.js';
 import * as yt from './player.js';
 import { hasConsent, giveConsent, revokeConsent, isRemembered } from './consent.js';
-import { $, hlSuggestions, hlTimeFor, renderAll, renderMatchline, renderStrip, updateClock, showPlayerMessage } from './render.js';
+import { $, hlSuggestions, hlTimeFor, renderAll, afterRender, renderMatchline, renderStrip, updateClock, showPlayerMessage } from './render.js';
 import { statsAsTsv } from './stats.js';
 import { teamForHalf, attacksRight, dirPeriodAt, flipDirection, retargetShot, isShot, exportShots, toShotCsv, toShotJson, shotForGoal, createGoalShots } from './shots.js';
 import { fieldToShot, shotToField, clampField, FIELD } from './shotgeo.js';
@@ -23,6 +23,7 @@ import { syncGame, schedulePush } from './cloud.js';
 import { mountTeamShare } from './teamsharepanel.js';
 import { mountCommunity } from './communitypanel.js';
 import { mountLivePanel } from './livepanel.js';
+import { mountRelive } from './relive.js';
 import { hasFeature } from './features.js';
 import { onLocalChange } from './storage.js';
 import { toggleLineupPlayer } from './lineups.js';
@@ -324,8 +325,19 @@ const livePanel = mountLivePanel($('#liveImport'), {
   applyTags: tags => { state.tags = tags; ui.tagId = null; commitTags(); },
   toast: showToast
 });
+// „Wie live erfassen“: große Knöpfe neben dem Video, Tags an der Videozeit (Modus Analyse, Beta wie die Live-Erfassung)
+const relive = mountRelive({
+  section: $('#relive'), entry: $('#reliveEntry'),
+  player: { ready: yt.isReady, now: yt.now },
+  names: () => ({ home: state.game.home_team_name, guest: state.game.guest_team_name }),
+  short: teamShort,
+  commit: commitTags,
+  toast: text => showToast(text),
+  available: () => !!(state.game && ui.liveFeature && ui.mode === 'analysis' && !ui.shared && !state.sharedView && state.videoId)
+});
+afterRender(relive.update);
 // Beta: Live-Erfassung nur für freigeschaltete Accounts (api/auth.php, lib/user-admin.php)
-hasFeature('live').then(on => { ui.liveFeature = on; livePanel.update(); });
+hasFeature('live').then(on => { ui.liveFeature = on; livePanel.update(); relive.update(); });
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung')), ms))]);
 // Jede gespeicherte Änderung geht nach kurzer Pause an den Account (nur angemeldet, nie in der geteilten Ansicht).
 // Kam dabei etwas von einem anderen Gerät dazu, den Stand neu laden.
@@ -474,6 +486,7 @@ $('#publishPanel').addEventListener('submit', e => {
 
 // ===== Spiel laden =====
 function loadGame(data) {
+  relive.close(); // Knöpfe tragen die Teamnamen des vorigen Spiels
   prepareGame(data);
   ui.selectedId = null; ui.anchorForm = null; ui.tagId = null;
   renderMatchline();
@@ -1161,6 +1174,7 @@ document.addEventListener('keydown', e => {
   const tag = e.target.tagName;
   if (tag === 'TEXTAREA' || (tag === 'INPUT' && !['range', 'checkbox'].includes(e.target.type))) return;
   const k = e.key.toLowerCase();
+  if (k === 'escape' && relive.isOn() && !ui.tagId) { relive.close(); return; }
   // Ansehen: nur Abspielen und Blättern; Sync: keine Tag-Kürzel
   if (ui.mode === 'view' && !['k', ' ', 'j', 'l', 'h', 'ö', ',', '.', '-', '+', 'n'].includes(k)) return;
   if (ui.mode === 'sync' && (/^[1-9]$/.test(k) || ['q', 'w', 'e', 'r', 't', 'v', 'x'].includes(k))) return;

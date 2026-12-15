@@ -30,6 +30,13 @@ Ursprünglicher Plan:
 - Reihenfolge: Relive zuerst bauen. Die Oberfläche ist dieselbe, ohne die Schwierigkeiten mit Uhrzeit, Offline-Betrieb und Abgleich. Live kommt dann als zweiter Zeitgeber dazu.
 - Optional „Uhr ausblenden“: Videozeit und Spielstand des Streams verdecken, damit sich Relive wie live anfühlt. Nur für Übungszwecke, eher später.
 
+### Umsetzung (gebaut 15.12.2026)
+
+- Anders als geplant nach der Live-Seite gebaut. Die Knöpfe stecken jetzt in `web/js/livepad.js` (Markup, Texte, Zählung, ohne DOM; Tests `tests/livepad.test.js`) und werden von `live.html` und der Spielansicht genutzt.
+- Spielansicht, Modus Analyse: „Wie live erfassen“ über der Tag-Leiste (`#reliveEntry`), Logik in `web/js/relive.js`. Nur für freigeschaltete Accounts, nicht in der geteilten Ansicht, nur mit Video. Jeder Tipp wird über `addTag` sofort ein Tag an der Videozeit (Torhüter raus als Phase, zweiter Tipp beendet sie), gespeichert wie jeder andere Tag. „Rückgängig“ (letzte 30, nur solange Relive offen ist), Zählung je Team für das Drittel an der aktuellen Stelle, Anzeige von Drittel und geschätzter Spielzeit. „Fertig“ oder Esc beendet; Wechsel des Modus bzw. des Spiels auch.
+- Layout (`body.relive`): rechte Spalte, Videozeile, Zeitleiste, Tag- und Schuss-Leiste ausgeblendet. Quer ab 760 px Video links, Knöpfe rechts, beide fest im Bild. Hochkant bleibt das Video oben stehen, darunter die Knöpfe; ab 700 px Breite (Tablet hochkant) kompakt mit allen Schüssen in einer Reihe, damit Video und Knöpfe ohne Scrollen passen. Geprüft im eingebauten Browser bei 1180 × 820, 1024 × 768, 768 × 1024 und 390 × 844, hell und dunkel. Auf echtem iPad noch nicht.
+- Noch offen: „Uhr ausblenden“.
+
 ## Schüsse aus dem Saisonmanager (Stand 11.12.2026)
 
 Geprüft am 11.12.2026 an Spiel 58845 (1. FBL Herren) im Browser und im Quellcode des Saisonmanagers (öffentlich, `floorballdeutschland/saisonmanager-api`, Stand v2.13.1).

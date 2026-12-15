@@ -171,10 +171,30 @@
       </div>
     </div>
     <div id="strip" class="strip" hidden aria-label="Zeitleiste des Videos"></div>
+    <div id="reliveEntry" class="relive-entry" data-modes="analysis" hidden>
+      <button id="reliveBtn" class="btn ghost" type="button">Wie live erfassen</button>
+      <span class="note">Große Knöpfe neben dem Video: Du tippst mit, während es läuft, jeder Tipp wird ein Tag. Auf dem Tablet am besten quer.</span>
+    </div>
     <section id="shotbar" class="shotbar" aria-label="Torschüsse taggen" data-modes="analysis"></section>
     <section id="tagbar" class="tagbar" aria-label="Taggen" data-modes="analysis"></section>
     <div id="periods" class="periods" data-modes="sync analysis"></div>
     <p class="keys">Die kleinen Zeichen an den Knöpfen sind Tastenkürzel. <button class="linkbtn" data-kb-open>Alle Tastenkürzel zeigen</button> (Taste <kbd>?</kbd>)</p>
+  </section>
+
+  <!-- „Wie live erfassen“ (js/relive.js): Knöpfe wie auf live.html, Tags an der Videozeit -->
+  <section id="relive" class="relive" aria-label="Wie live erfassen" data-modes="analysis" hidden>
+    <div class="live-status">
+      <div>
+        <div id="reliveState" class="live-state"></div>
+        <div id="reliveClock" class="live-clock" aria-live="off"></div>
+      </div>
+      <button id="reliveDone" class="btn" type="button">Fertig</button>
+    </div>
+    <div id="reliveTeams" class="live-teams"></div>
+    <div class="live-bottom">
+      <button id="reliveUndo" class="btn ghost" type="button" disabled>Rückgängig</button>
+    </div>
+    <p class="note relive-note">Jeder Tipp wird sofort ein Tag an der aktuellen Videozeit. Spieler und Ort trägst du danach unter „Tags“ nach.</p>
   </section>
 
   <aside class="side">

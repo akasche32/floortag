@@ -1,0 +1,63 @@
+// ===== Knöpfe zum Mittippen: gemeinsam für „Live erfassen“ (live.html) und „Wie live erfassen“ (Relive) =====
+// Ohne DOM: liefert Markup, Texte und Zählung. Live tippt mit der Uhrzeit (livesync.js), Relive mit der Videozeit
+// direkt in die Tag-Ebene (main.js). Schlüssel und Ergebnisse wie im Katalog (tags.js).
+import { esc } from './format.js';
+
+export const SHOT_TEXT = { on: 'aufs Tor', off: 'daneben', blocked: 'geblockt', goal: 'Tor' };
+
+// Eine Teamhälfte mit großen Knöpfen. heading: Element der Überschrift (h2 auf live.html, h3 in der Spielansicht)
+export function padTeamHtml(team, name, { heading = 'h2', idPrefix = 'live' } = {}) {
+  const id = `${idPrefix}-${team}-name`;
+  return `<section class="live-team" data-team="${team}" aria-labelledby="${id}">
+  <${heading} id="${id}" class="live-teamname">${esc(name)}</${heading}>
+  <div class="live-group" role="group" aria-label="Schuss">
+    <span class="live-grouplabel">Schuss</span>
+    ${Object.entries(SHOT_TEXT).map(([k, t]) => `<button type="button" data-key="shot" data-outcome="${k}"${k === 'goal' ? ' class="live-goal"' : ''}>${t}</button>`).join('\n    ')}
+  </div>
+  <button type="button" data-key="faceoff" class="live-wide">Bully gewonnen</button>
+  <button type="button" data-key="turnover" class="live-wide">Ballgewinn</button>
+  <button type="button" data-key="empty_net" class="live-wide live-phase" aria-pressed="false">Torhüter raus</button>
+  <p class="live-count" data-count></p>
+</section>`;
+}
+
+// Was ein Knopf bedeutet: { key, team, outcome } oder null. Bully: Ergebnis ist das Team, das gewinnt.
+export function padTap(button) {
+  if (!button || !button.dataset || !button.dataset.key) return null;
+  const box = button.closest('.live-team');
+  if (!box) return null;
+  const team = box.dataset.team, key = button.dataset.key;
+  return { key, team, outcome: key === 'faceoff' ? team : button.dataset.outcome || null };
+}
+
+// Text für Meldung und Liste, z. B. „Schuss BAL daneben“
+export function padText({ key, team, outcome }, short) {
+  const s = short(team);
+  if (key === 'shot') return outcome === 'goal' ? `Tor ${s}` : `Schuss ${s} ${SHOT_TEXT[outcome] || ''}`.trim();
+  if (key === 'faceoff') return `Bully gewonnen ${s}`;
+  if (key === 'turnover') return `Ballgewinn ${s}`;
+  if (key === 'empty_net') return `Torhüter raus ${s}`;
+  return key;
+}
+
+// Zählung je Team aus { key, team, outcome }
+export function padCounts(items) {
+  const zero = () => ({ shots: 0, on: 0, off: 0, blocked: 0, goal: 0, faceoffs: 0, turnovers: 0 });
+  const out = { home: zero(), guest: zero() };
+  for (const t of items) {
+    const s = out[t.team];
+    if (!s) continue;
+    if (t.key === 'shot') { s.shots++; if (s[t.outcome] != null) s[t.outcome]++; }
+    else if (t.key === 'faceoff') s.faceoffs++;
+    else if (t.key === 'turnover') s.turnovers++;
+  }
+  return out;
+}
+
+const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+// „1. Drittel: 4 Schüsse (2 aufs Tor), 3 Bullys, 1 Ballgewinn“
+export function countText(s, scope) {
+  return `${scope}: ${n(s.shots, 'Schuss', 'Schüsse')} (${s.on + s.goal} aufs Tor), ${n(s.faceoffs, 'Bully', 'Bullys')}, ${n(s.turnovers, 'Ballgewinn', 'Ballgewinne')}`;
+}
+
+export const periodName = p => (p <= 3 ? `${p}. Drittel` : p === 4 ? 'Verlängerung' : 'Penaltyschießen');

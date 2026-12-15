@@ -27,7 +27,7 @@ export function gameShortcuts(mode, catalog = []) {
       [k('V', 'X'), 'im Penaltyschießen: Tor / kein Tor'],
       [k('G'), 'nächstes Tor, das für das gewählte Profil noch nicht beschrieben ist'],
       [k('Entf'), 'gewählten Tag löschen'],
-      [k('Esc'), 'Nachtrag schließen']
+      [k('Esc'), 'Nachtrag schließen, sonst „Wie live erfassen“ beenden']
     ]
   });
   groups.push({ title: 'Allgemein', items: [[k('?'), 'diese Übersicht']] });

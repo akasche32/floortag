@@ -6,7 +6,7 @@
 // nie gespeichert; ohne Netz schlagen sie fehl, das fängt die Seite ab (Spiel und Freischaltung liegen im localStorage).
 // Ändert sich, was live.html lädt, FILES anpassen (tests/livesw.test.js prüft das).
 
-const CACHE = 'floortag-live-v1';
+const CACHE = 'floortag-live-v2';
 const FILES = [
   'live.html',
   'manifest.webmanifest',
@@ -28,6 +28,7 @@ const FILES = [
   'fonts/barlow-condensed-latin-ext-700-normal.woff2',
   'js/live.js',
   'js/livesync.js',
+  'js/livepad.js',
   'js/livestore.js',
   'js/merge.js',
   'js/format.js',
