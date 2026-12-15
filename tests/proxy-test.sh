@@ -236,12 +236,15 @@ ADMIN grant test@example.org fliegen | grep -q "Unbekannte Funktion" && echo "ok
 live() { curl -s -b "$JAR" -c "$JAR" -o "$TMP/body" -w '%{http_code}' "$@"; }
 [[ $(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PX/api/live.php?spiel=58668") == 401 ]] && echo "ok    Live: ohne Anmeldung 401" || { echo "FEHLER Live ohne Anmeldung"; FAILS=$((FAILS+1)); }
 python3 -I -c "import json;d=json.load(open('fixtures/live-clean.json'));json.dump({'action':'put','data':d['input']},open('$TMP/live.json','w'))"
+# Erwartung aus der gemeinsamen Testdatei, damit neue Fälle dort nur an einer Stelle stehen
+LIVE_TAGS=$(python3 -I -c "import json;print(len(json.load(open('fixtures/live-clean.json'))['expected']['tags']))")
+LIVE_SEQ=$(python3 -I -c "import json;print(json.load(open('fixtures/live-clean.json'))['expected']['seq'])")
 [[ $(live -X POST -H "Content-Type: text/plain" --data-binary "@$TMP/live.json" "http://127.0.0.1:$PX/api/live.php") == 415 ]] && echo "ok    Live: nur JSON" || { echo "FEHLER Live text/plain"; FAILS=$((FAILS+1)); }
 [[ $(live -X POST -H "Content-Type: application/json" --data-binary "@$TMP/live.json" "http://127.0.0.1:$PX/api/live.php") == 200 ]] \
-  && [[ $(json "len(d['capture']['data']['tags'])") == 4 ]] && echo "ok    Live: Erfassung hochladen, bereinigt" || { echo "FEHLER Live hochladen $(cat "$TMP/body")"; FAILS=$((FAILS+1)); }
-[[ $(live "http://127.0.0.1:$PX/api/live.php?spiel=58668") == 200 ]] && [[ $(json "d['captures'][0]['device'] + ' ' + str(d['captures'][0]['data']['seq'])") == "abc123 5" ]] \
+  && [[ $(json "len(d['capture']['data']['tags'])") == "$LIVE_TAGS" ]] && echo "ok    Live: Erfassung hochladen, bereinigt" || { echo "FEHLER Live hochladen $(cat "$TMP/body")"; FAILS=$((FAILS+1)); }
+[[ $(live "http://127.0.0.1:$PX/api/live.php?spiel=58668") == 200 ]] && [[ $(json "d['captures'][0]['device'] + ' ' + str(d['captures'][0]['data']['seq'])") == "abc123 $LIVE_SEQ" ]] \
   && echo "ok    Live: Erfassungen eines Spiels lesen" || { echo "FEHLER Live lesen $(cat "$TMP/body")"; FAILS=$((FAILS+1)); }
-[[ $(live "http://127.0.0.1:$PX/api/live.php") == 200 ]] && [[ $(json "d['captures'][0]['tags']") == 4 ]] && echo "ok    Live: Übersicht" || { echo "FEHLER Live Übersicht $(cat "$TMP/body")"; FAILS=$((FAILS+1)); }
+[[ $(live "http://127.0.0.1:$PX/api/live.php") == 200 ]] && [[ $(json "d['captures'][0]['tags']") == "$LIVE_TAGS" ]] && echo "ok    Live: Übersicht" || { echo "FEHLER Live Übersicht $(cat "$TMP/body")"; FAILS=$((FAILS+1)); }
 [[ $(live "http://127.0.0.1:$PX/api/live.php?spiel=abc") == 400 ]] && echo "ok    Live: ungültige Spiel-ID" || { echo "FEHLER Live Spiel-ID"; FAILS=$((FAILS+1)); }
 curl -s "http://127.0.0.1:$PX/api/lib/user-admin.php" -o /dev/null -w '%{http_code}' | grep -q 404 && echo "ok    Verwaltungsskript nicht über HTTP" || { echo "FEHLER Verwaltungsskript über HTTP"; FAILS=$((FAILS+1)); }
 auth "Anmeldung: Code ein zweites Mal"     400 "{\"action\":\"verify\",\"code\":\"$CODE\"}"

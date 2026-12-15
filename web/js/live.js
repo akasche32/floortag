@@ -8,7 +8,7 @@ import {
   newLive, newDeviceId, cleanLive, startPeriod, endPeriod, addLiveTag, removeLiveTag, runningPeriod,
   openLivePhase, endLivePhase, livePeriodAt, liveSummary
 } from './livesync.js';
-import { padTeamHtml, padTap, padText, countText, periodName } from './livepad.js';
+import { padTeamHtml, padMarkHtml, padTap, padText, countText, periodName } from './livepad.js';
 import { esc } from './format.js';
 import { hasFeature } from './features.js';
 import { rememberReturn } from './account.js';
@@ -275,6 +275,7 @@ async function open(id) {
   document.title = `FloorTag · Live ${game.homeShort} – ${game.guestShort}`;
   $('#liveMatch').textContent = `${game.homeShort} – ${game.guestShort}`;
   $('#liveTeams').innerHTML = padTeamHtml('home', game.home) + padTeamHtml('guest', game.guest);
+  $('#liveMark').innerHTML = padMarkHtml();
   $('#livePick').hidden = true;
   $('#livePad').hidden = false;
   pushInfo = { at: null, problem: null };
@@ -290,7 +291,7 @@ $('#pickForm').addEventListener('submit', e => {
   history.replaceState(null, '', `?spiel=${id}`);
   open(Number(id));
 });
-$('#livePad').addEventListener('click', e => { if (e.target.closest('.live-team')) onPad(e); });
+$('#livePad').addEventListener('click', e => { if (e.target.closest('.live-team, .live-markbtn')) onPad(e); });
 $('#periodBtn').addEventListener('click', onPeriod);
 $('#undoBtn').addEventListener('click', undoLastChange);
 $('#listBtn').addEventListener('click', () => {

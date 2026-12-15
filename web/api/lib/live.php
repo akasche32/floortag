@@ -12,7 +12,9 @@
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/features.php';
 
-const LIVE_KEYS = ['shot' => ['on', 'off', 'blocked', 'goal'], 'faceoff' => ['home', 'guest'], 'turnover' => null, 'empty_net' => null];
+const LIVE_KEYS = ['shot' => ['on', 'off', 'blocked', 'goal'], 'faceoff' => ['home', 'guest'], 'turnover' => null,
+    'free_hit' => null, 'counter' => null, 'empty_net' => null, 'mark' => null];
+const LIVE_NEUTRAL = ['mark']; // ohne Team (Szene markieren)
 const LIVE_TAGS_MAX = 3000;
 const LIVE_GAMES_MAX = 300;   // Erfassungen je Account
 const LIVE_BYTES_MAX = 400000;
@@ -41,10 +43,11 @@ function ft_live_clean(mixed $raw): ?array {
     foreach (is_array($raw['tags'] ?? null) ? $raw['tags'] : [] as $t) {
         if (!is_array($t) || !is_string($t['key'] ?? null) || !array_key_exists($t['key'], LIVE_KEYS)) continue;
         $id = $t['id'] ?? null; $at = ft_live_time($t['at'] ?? null); $team = $t['team'] ?? null; $out = LIVE_KEYS[$t['key']];
-        if (!is_string($id) || !preg_match('/^l(\d{1,6})$/', $id, $m) || isset($seen[$id]) || $at === null || !in_array($team, ['home', 'guest'], true)) continue;
+        $neutral = in_array($t['key'], LIVE_NEUTRAL, true);
+        if (!is_string($id) || !preg_match('/^l(\d{1,6})$/', $id, $m) || isset($seen[$id]) || $at === null || (!$neutral && !in_array($team, ['home', 'guest'], true))) continue;
         if ($out !== null && !in_array($t['outcome'] ?? null, $out, true)) continue;
         if ($t['key'] === 'faceoff' && $t['outcome'] !== $team) continue;
-        $tag = ['id' => $id, 'key' => $t['key'], 'team' => $team, 'outcome' => $out !== null ? $t['outcome'] : null, 'at' => $at];
+        $tag = ['id' => $id, 'key' => $t['key'], 'team' => $neutral ? null : $team, 'outcome' => $out !== null ? $t['outcome'] : null, 'at' => $at];
         if ($t['key'] === 'empty_net') { $end = ft_live_time($t['end'] ?? null); $tag['end'] = $end !== null && $end >= $at ? $end : null; }
         $tags[] = $tag; $seen[$id] = true; $seq = max($seq, (int) $m[1]);
         if (count($tags) > LIVE_TAGS_MAX) throw new FtLiveError('Zu viele Tags in der Live-Datei.', 413);

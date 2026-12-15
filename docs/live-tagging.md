@@ -37,6 +37,19 @@ Ursprünglicher Plan:
 - Layout (`body.relive`): rechte Spalte, Videozeile, Zeitleiste, Tag- und Schuss-Leiste ausgeblendet. Quer ab 760 px Video links, Knöpfe rechts, beide fest im Bild. Hochkant bleibt das Video oben stehen, darunter die Knöpfe; ab 700 px Breite (Tablet hochkant) kompakt mit allen Schüssen in einer Reihe, damit Video und Knöpfe ohne Scrollen passen. Geprüft im eingebauten Browser bei 1180 × 820, 1024 × 768, 768 × 1024 und 390 × 844, hell und dunkel. Auf echtem iPad noch nicht.
 - Noch offen: „Uhr ausblenden“.
 
+### Weitere Knöpfe (15.12.2026)
+
+- Grundsatz: Live-Tags sind vor allem eine **zeitliche Merkhilfe**. Orte (Bully, Freischlag, Schuss) trägt man hinterher in der Spielansicht nach, live kostet jeder zweite Tipp zu viel Aufmerksamkeit.
+- Dazu gekommen je Team: **Freischlag** (`free_hit`, ohne Ort) und **Konter** (`counter`); unter beiden Teams **„Szene markieren“** (neuer Katalog-Code `mark`, ohne Team). Bully bleibt „Bully gewonnen“ je Team, verloren ist der Tipp beim Gegner.
+- Je Team zwei Gruppen: Schuss (4 Knöpfe) und Spiel (Bully gewonnen, Ballgewinn, Freischlag, Konter), dazu Torhüter raus. Feste Trennstellen (`&shy;`) halten die Knöpfe auf 375 px breiten Handys in der Spalte.
+- Server und Browser prüfen die neuen Schlüssel gleich (`LIVE_KEYS` in `livesync.js` und `lib/live.php`, gemeinsamer Fall in `fixtures/live-clean.json`).
+
+### Idee: Ort und Folge verbinden (noch nicht geplant)
+
+- Orte auf dem Spielfeld markieren wie beim Schussort, auch für Freischläge (und Bullys). Dann eine Linie vom Ort zu dem, was daraus wurde, z. B. Freischlag in der Ecke → Schuss von hier → Tor. Ergibt Ketten aus Tags (Standard → Abschluss) und eine Auswertung, welche Freischläge zu Schüssen führen.
+- Offene Fragen: Verknüpfung als Feld am Folge-Tag (z. B. `from: <Tag-ID>`) oder automatisch über die Zeit (Schuss innerhalb von n Sekunden nach dem Freischlag desselben Teams); Darstellung auf dem Schussfeld; Export der Ketten.
+- Eigene Tag-Panels je Fokus (Schüsse, Standards, Umschalten) wären die Grundlage, um live nur die Knöpfe eines Fokus zu zeigen.
+
 ## Schüsse aus dem Saisonmanager (Stand 11.12.2026)
 
 Geprüft am 11.12.2026 an Spiel 58845 (1. FBL Herren) im Browser und im Quellcode des Saisonmanagers (öffentlich, `floorballdeutschland/saisonmanager-api`, Stand v2.13.1).

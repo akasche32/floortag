@@ -25,7 +25,11 @@ export const LIVE_KEYS = {
   shot: { outcomes: ['on', 'off', 'blocked', 'goal'] },
   faceoff: { outcomes: ['home', 'guest'], teamFromOutcome: true },
   turnover: {},
-  empty_net: { phase: true }
+  free_hit: {},
+  counter: {},
+  empty_net: { phase: true },
+  // Szene markieren: ohne Team
+  mark: { neutral: true }
 };
 
 const TEAMS = ['home', 'guest'];
@@ -82,8 +86,8 @@ export function addLiveTag(live, { key, team = null, outcome = null }, at) {
   const def = LIVE_KEYS[key];
   if (!def) throw new Error(`Live nicht erfassbar: ${key}`);
   if (def.outcomes && !def.outcomes.includes(outcome)) throw new Error(`Unbekanntes Ergebnis für ${key}: ${outcome}`);
-  const t = def.teamFromOutcome ? outcome : team;
-  if (!TEAMS.includes(t)) throw new Error(`Team fehlt für ${key}`);
+  const t = def.neutral ? null : def.teamFromOutcome ? outcome : team;
+  if (!def.neutral && !TEAMS.includes(t)) throw new Error(`Team fehlt für ${key}`);
   const out = copy(live);
   out.seq = (out.seq || 0) + 1;
   const tag = { id: `l${out.seq}`, key, team: t, outcome: def.outcomes ? outcome : null, at };
@@ -133,11 +137,11 @@ export function cleanLive(raw) {
     .sort((a, b) => a.period - b.period);
   const tags = (Array.isArray(raw.tags) ? raw.tags : []).filter(t => {
     const def = t && LIVE_KEYS[t.key];
-    if (!def || typeof t.id !== 'string' || !/^l\d{1,6}$/.test(t.id) || !isTime(t.at) || !TEAMS.includes(t.team)) return false;
+    if (!def || typeof t.id !== 'string' || !/^l\d{1,6}$/.test(t.id) || !isTime(t.at) || (!def.neutral && !TEAMS.includes(t.team))) return false;
     if (def.outcomes && !def.outcomes.includes(t.outcome)) return false;
     return !def.teamFromOutcome || t.outcome === t.team;
   }).map(t => {
-    const def = LIVE_KEYS[t.key], out = { id: t.id, key: t.key, team: t.team, outcome: def.outcomes ? t.outcome : null, at: t.at };
+    const def = LIVE_KEYS[t.key], out = { id: t.id, key: t.key, team: def.neutral ? null : t.team, outcome: def.outcomes ? t.outcome : null, at: t.at };
     if (def.phase) out.end = isTime(t.end) && t.end >= t.at ? t.end : null;
     return out;
   }).filter((t, i, all) => all.findIndex(x => x.id === t.id) === i);

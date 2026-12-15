@@ -26,6 +26,9 @@ Welche Codes die Tag-Leiste zeigt, wählt man oben in der Leiste: „Nur Schüss
 | `empty_net` | Torhüter raus | Team ohne Torhüter | – | Phase (Start/Ende) | – |
 | `special` | Besonderes Ereignis | optional | Kommentar (optional) | Moment | – |
 | `goalie` | Torhüter | Team des Torhüters | Spieler = Torhüter | ab dieser Szene (kein Clip) | – |
+| `mark` | Markierte Szene | immer ohne Team | Kommentar (optional) | Moment | – |
+
+`mark` (seit 15.12.2026) ist eine reine Merkhilfe („hier später genauer hinsehen“), vor allem beim Mittippen live und in „Wie live erfassen“. Keine Taste (die Tasten 1–9 bleiben den übrigen Codes), nicht in der Community-Ebene.
 
 ## Open Floorball Vocabulary
 
@@ -39,7 +42,7 @@ FloorTag nutzt die Begriffe des [Open Floorball Vocabulary](https://github.com/j
 | `counter` | `fb:origin.transition` |
 | `empty_net` | `fb:tag.own_net_empty`; die Spielstärke (z. B. `fb:strength.pp.6v5`) ergibt sich aus der Zählung |
 | `shot` | noch keiner: Torschüsse werden Kern des geplanten Schuss-Moduls im Vokabular. Der Schussort lässt sich schon in das Rohfeld `shot_location` umrechnen, die Spielstärke steht als `fb:strength.*` im Schuss-Export (siehe unten) |
-| `turnover`, `special`, `goalie` | keiner |
+| `turnover`, `special`, `goalie`, `mark` | keiner |
 
 ### Tor beschreiben
 

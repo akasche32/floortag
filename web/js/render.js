@@ -393,7 +393,7 @@ function renderTagBar() {
     else if (c.key === 'goalie') buttons = `<button class="tagbtn" data-tag="${c.key}">Wechsel ab hier</button>`;
     else if (c.places) buttons = c.places.map(([k, l]) => `<button class="tagbtn" data-tag="${c.key}" data-place="${k}">${esc(fill(l, names))}</button>`).join('');
     else buttons = `<button class="tagbtn" data-tag="${c.key}">Taggen</button>`;
-    return `<div class="code-group"><span class="code-name"><kbd>${i + 1}</kbd> ${esc(c.label)}</span><div class="code-btns">${buttons}</div></div>`;
+    return `<div class="code-group"><span class="code-name">${i < 9 ? `<kbd>${i + 1}</kbd> ` : ''}${esc(c.label)}</span><div class="code-btns">${buttons}</div></div>`;
   }).join('');
   let so = '';
   if (ui.shootout || state.tags.some(isShootout)) {
@@ -408,7 +408,7 @@ function renderTagBar() {
   const editor = ui.panelEdit ? `
     <div class="panel-edit">
       <span class="lbl">Codes in deiner Auswahl:</span>
-      ${CATALOG.map((c, i) => `<button class="chip wide" data-panel-key="${c.key}" aria-pressed="${panel.keys.includes(c.key)}">${i + 1} · ${esc(c.label)}</button>`).join('')}
+      ${CATALOG.map((c, i) => `<button class="chip wide" data-panel-key="${c.key}" aria-pressed="${panel.keys.includes(c.key)}">${i < 9 ? `${i + 1} · ` : ''}${esc(c.label)}</button>`).join('')}
       <button class="btn small" data-panel-done>Fertig</button>
     </div>` : '';
   const empty = !groups.trim()

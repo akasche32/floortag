@@ -7,6 +7,7 @@
 import { cleanLive, liveToTags, applyLiveTags, suggestStarts, livePeriodAt, appliedFine } from './livesync.js';
 import { esc, fmt } from './format.js';
 import { combineCaptures, fetchLive } from './livestore.js';
+import { padText } from './livepad.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const periodName = p => (p <= 3 ? `${p}. Drittel` : p === 4 ? 'Verlängerung' : 'Penaltyschießen');
@@ -17,8 +18,6 @@ const SKIP = {
   after_video: ['hinter dem Videoende', 'hinter dem Videoende'],
   outside_period: ['außerhalb der Drittelgrenzen im Sync', 'außerhalb der Drittelgrenzen im Sync']
 };
-const SHOT = { on: 'aufs Tor', off: 'daneben', blocked: 'geblockt', goal: 'Tor' };
-const LABEL = { shot: 'Schuss', faceoff: 'Bully gewonnen', turnover: 'Ballgewinn', empty_net: 'Torhüter raus' };
 
 // current(): { gameId, videoId, periods, anchors, tags, teamShort(team) } oder null (geteilte Ansicht, kein Spiel)
 // player: { ready(), now(), seek(t), duration() }; setStart(p, v) setzt den Drittelbeginn im Sync,
@@ -119,7 +118,7 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
     for (const x of r.skipped) if (x.reason !== 'no_start') counts[x.reason] = (counts[x.reason] || 0) + 1;
     const skipped = Object.entries(counts).map(([k, n]) => `${n} ${SKIP[k][n === 1 ? 0 : 1]}`);
     const preview = r.tags.slice(0, 3).map(t => `<li><button type="button" class="btn ghost small" data-live-seek="${Math.max(0, t.v - 3)}">${fmt(t.v)}</button> `
-      + `${esc(LABEL[t.code] || t.code)}${t.code === 'shot' ? ` ${SHOT[t.outcome]}` : ''} ${esc(cur.teamShort(t.team))}</li>`).join('');
+      + `${esc(padText({ key: t.code, team: t.team, outcome: t.outcome }, cur.teamShort))}</li>`).join('');
     const have = new Set(cur.tags.map(t => t.id)), done = r.tags.filter(t => have.has(t.id)).length;
     return renderChoice() + `<p class="note">Live-Datei vom ${esc(day)}${fromFile ? ' (aus einer Datei)' : ''} mit ${plural(live.tags.length, 'Tag', 'Tags')}.`
       + ` Die Tags werden je Drittel am Anpfiff ausgerichtet.</p>`

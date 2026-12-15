@@ -35,7 +35,10 @@ export const CATALOG = [
   { key: 'empty_net', label: 'Torhüter raus', phase: true, vocab: 'fb:tag.own_net_empty' },
   { key: 'special', label: 'Besonderes Ereignis', players: 'team', teamOptional: true, comment: true },
   // Kein eigener Clip: legt fest, wer ab dieser Szene im Tor steht (Torhüterwechsel)
-  { key: 'goalie', label: 'Torhüter', players: 'team', goalieOnly: true, noClip: true }
+  { key: 'goalie', label: 'Torhüter', players: 'team', goalieOnly: true, noClip: true },
+  // Merkhilfe ohne Bedeutung: „hier später genauer hinsehen“, vor allem beim Mittippen (live und „Wie live erfassen“).
+  // Ohne Team (neutral), mit Kommentar; als Clip im Export, nicht in der Community-Ebene. Keine Taste (nur 1–9).
+  { key: 'mark', label: 'Markierte Szene', neutral: true, teamOptional: true, comment: true }
 ];
 
 export function codeOf(key) { return CATALOG.find(c => c.key === key); }
@@ -121,7 +124,7 @@ export function addTag({ code, v, team = null, outcome = null, place = null, sho
   if (!def) throw new Error(`Unbekannter Code: ${code}`);
   const tag = {
     id: `t${Date.now().toString(36)}${(seq++).toString(36)}`, code, v: round1(v),
-    team: def.teamOptional ? team : team || 'home', outcome, place,
+    team: def.neutral ? null : def.teamOptional ? team : team || 'home', outcome, place,
     players: { home: null, guest: null }, comment: ''
   };
   if (def.phase) tag.end = null;

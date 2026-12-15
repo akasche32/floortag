@@ -12,7 +12,7 @@ const synced = () => { const s = setup(); s.periods[1] = { start: 300, end: 1920
 
 // ===== Katalog =====
 test('Standard-Katalog: feste Schlüssel in fester Reihenfolge (Tastenkürzel 1–9)', () => {
-  assert.deepEqual(CATALOG.map(c => c.key), ['shot', 'penalty_shot', 'faceoff', 'free_hit', 'turnover', 'counter', 'empty_net', 'special', 'goalie']);
+  assert.deepEqual(CATALOG.map(c => c.key), ['shot', 'penalty_shot', 'faceoff', 'free_hit', 'turnover', 'counter', 'empty_net', 'special', 'goalie', 'mark']);
   for (const c of CATALOG) assert.ok(c.label);
 });
 
@@ -283,4 +283,11 @@ test('Tag-Panels: Nur Schüsse, Alle, eigene Auswahl in Katalog-Reihenfolge', ()
   assert.deepEqual(p, { mode: 'custom', keys: ['shot', 'faceoff'] });
   p = togglePanelKey(p, 'shot');
   assert.deepEqual(p.keys, ['faceoff']);
+});
+
+test('Markierte Szene: immer ohne Team, als Clip ohne Gegenperspektive', () => {
+  setup();
+  const t = addTag({ code: 'mark', v: 50, team: 'home' });
+  assert.equal(t.team, null);
+  assert.equal(codeOf('mark').label, 'Markierte Szene');
 });

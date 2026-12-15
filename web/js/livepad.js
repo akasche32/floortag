@@ -14,16 +14,28 @@ export function padTeamHtml(team, name, { heading = 'h2', idPrefix = 'live' } = 
     <span class="live-grouplabel">Schuss</span>
     ${Object.entries(SHOT_TEXT).map(([k, t]) => `<button type="button" data-key="shot" data-outcome="${k}"${k === 'goal' ? ' class="live-goal"' : ''}>${t}</button>`).join('\n    ')}
   </div>
-  <button type="button" data-key="faceoff" class="live-wide">Bully gewonnen</button>
-  <button type="button" data-key="turnover" class="live-wide">Ballgewinn</button>
+  <div class="live-group" role="group" aria-label="Spiel">
+    <span class="live-grouplabel">Spiel</span>
+    <!-- &shy;: Trennstellen für schmale Handys, sonst wird die Seite breiter als der Bildschirm -->
+    <button type="button" data-key="faceoff">Bully gewonnen</button>
+    <button type="button" data-key="turnover">Ball&shy;gewinn</button>
+    <button type="button" data-key="free_hit">Frei&shy;schlag</button>
+    <button type="button" data-key="counter">Konter</button>
+  </div>
   <button type="button" data-key="empty_net" class="live-wide live-phase" aria-pressed="false">Torhüter raus</button>
   <p class="live-count" data-count></p>
 </section>`;
 }
 
+// Knopf „Szene markieren“ ohne Team, unter beiden Teamhälften
+export function padMarkHtml() {
+  return '<button type="button" data-key="mark" class="live-markbtn">Szene markieren</button>';
+}
+
 // Was ein Knopf bedeutet: { key, team, outcome } oder null. Bully: Ergebnis ist das Team, das gewinnt.
 export function padTap(button) {
   if (!button || !button.dataset || !button.dataset.key) return null;
+  if (button.dataset.key === 'mark') return { key: 'mark', team: null, outcome: null };
   const box = button.closest('.live-team');
   if (!box) return null;
   const team = box.dataset.team, key = button.dataset.key;
@@ -32,10 +44,13 @@ export function padTap(button) {
 
 // Text für Meldung und Liste, z. B. „Schuss BAL daneben“
 export function padText({ key, team, outcome }, short) {
-  const s = short(team);
+  if (key === 'mark') return 'Szene markiert';
+  const s = team ? short(team) : '';
   if (key === 'shot') return outcome === 'goal' ? `Tor ${s}` : `Schuss ${s} ${SHOT_TEXT[outcome] || ''}`.trim();
   if (key === 'faceoff') return `Bully gewonnen ${s}`;
   if (key === 'turnover') return `Ballgewinn ${s}`;
+  if (key === 'free_hit') return `Freischlag ${s}`;
+  if (key === 'counter') return `Konter ${s}`;
   if (key === 'empty_net') return `Torhüter raus ${s}`;
   return key;
 }

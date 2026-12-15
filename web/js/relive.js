@@ -7,7 +7,7 @@ import { state, ui } from './state.js';
 import { addTag, openPhase, updateTag } from './tags.js';
 import { periodAtVideo } from './sync.js';
 import { fmt, fmtGame } from './format.js';
-import { padTeamHtml, padTap, padText, padCounts, countText, periodName } from './livepad.js';
+import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName } from './livepad.js';
 
 const UNDO_MAX = 30;
 const PAD_KEYS = ['shot', 'faceoff', 'turnover'];
@@ -26,6 +26,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
     const n = names();
     $('#reliveTeams').innerHTML = padTeamHtml('home', n.home, { heading: 'h3', idPrefix: 'relive' })
       + padTeamHtml('guest', n.guest, { heading: 'h3', idPrefix: 'relive' });
+    $('#reliveMark').innerHTML = padMarkHtml();
     section.hidden = false;
     document.body.classList.add('relive');
     render();
@@ -48,7 +49,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
       const openTag = openPhase('empty_net', t.team);
       if (openTag) { updateTag(openTag.id, { end: v }); text = `Torhüter ${short(t.team)} wieder drin`; }
       else addTag({ code: 'empty_net', v, team: t.team });
-    } else addTag({ code: t.key, v, team: t.team, outcome: t.outcome });
+    } else addTag({ code: t.key, v, team: t.team, outcome: t.outcome }); // markierte Szene: neutral, ohne Team (Katalog)
     if (hasPeriods() && !periodAtVideo(v)) text += ' (außerhalb der Drittel)';
     undo.push({ tags: snapshot, text });
     if (undo.length > UNDO_MAX) undo.shift();

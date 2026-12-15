@@ -237,3 +237,15 @@ test('cleanLive: gleiche Ausgabe wie ft_live_clean im Server (fixtures/live-clea
   const f = JSON.parse(await readFile(new URL('../fixtures/live-clean.json', import.meta.url), 'utf8'));
   assert.equal(JSON.stringify(cleanLive(f.input)), JSON.stringify(f.expected));
 });
+
+test('Freischlag, Konter und markierte Szene: markiert ohne Team, auch beim Übernehmen', () => {
+  let live = startPeriod(newLive(58668, 'abc123'), s(0));
+  live = addLiveTag(live, { key: 'free_hit', team: 'home' }, s(10)).live;
+  live = addLiveTag(live, { key: 'counter', team: 'guest' }, s(20)).live;
+  const r = addLiveTag(live, { key: 'mark', team: 'home' }, s(30));
+  assert.equal(r.tag.team, null);
+  assert.throws(() => addLiveTag(live, { key: 'counter' }, s(40)));
+  assert.deepEqual(cleanLive(r.live).tags.map(t => [t.key, t.team]), [['free_hit', 'home'], ['counter', 'guest'], ['mark', null]]);
+  const { tags } = liveToTags(r.live, { periods: { 1: { start: 100 } } });
+  assert.deepEqual(tags.map(t => [t.code, t.team, t.v]), [['free_hit', 'home', 110], ['counter', 'guest', 120], ['mark', null, 130]]);
+});
