@@ -5,7 +5,7 @@ import { prepareGame, events, findEvent, periodLength, teamShort } from './game.
 import { timeOf, place, setMissing, addAnchor, removeAnchor, gameTimeFor, correctGameTime } from './sync.js';
 import { save, restore, ownVideos, videoChoice, setVideoChoice, hasOwnWork, pickVideo,buildSyncFile, syncFileName, applySyncFile, saveTags, buildTagFile, tagFileName, applyTagFile, readTagFile, readOwnTags, hasOwnSync } from './storage.js';
 import { mergeTagLayer, mergeSummary } from './merge.js';
-import { CATALOG, normalizePanel, togglePanelKey, codeOf, addTag, findTag, updateTag, setPlayer, removeTag, restoreTag, openPhase, nextShootoutTeam, shootoutActive, isShootout, other } from './tags.js';
+import { CATALOG, normalizePanel, togglePanelKey, codeOf, smPenaltyOutcome, addTag, findTag, updateTag, setPlayer, removeTag, restoreTag, openPhase, nextShootoutTeam, shootoutActive, isShootout, other } from './tags.js';
 import { buildClips, toSportscodeXml, toCsv, toEdl } from './export.js';
 import * as yt from './player.js';
 import { hasConsent, giveConsent, revokeConsent, isRemembered } from './consent.js';
@@ -322,7 +322,12 @@ const livePanel = mountLivePanel($('#liveImport'), {
   } : null),
   player: { ready: yt.isReady, now: yt.now, seek: yt.seek, duration: yt.duration },
   setStart: (p, v) => { (state.periods[p] = state.periods[p] || {}).start = v; commit(); },
-  applyTags: tags => { state.tags = tags; ui.tagId = null; commitTags(); },
+  // Live getippte Penaltys ohne Ergebnis bekommen es aus dem Saisonmanager; eigene Angaben bleiben
+  applyTags: tags => {
+    state.tags = tags.map(t => (t.code === 'penalty_shot' && t.outcome == null && /^L/.test(t.id)
+      ? { ...t, outcome: smPenaltyOutcome(t.team, t.v) } : t));
+    ui.tagId = null; commitTags();
+  },
   toast: showToast
 });
 // „Wie live erfassen“: große Knöpfe neben dem Video, Tags an der Videozeit (Modus Analyse, Beta wie die Live-Erfassung)

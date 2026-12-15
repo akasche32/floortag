@@ -9,20 +9,24 @@ export const SHOT_TEXT = { on: 'aufs Tor', off: 'daneben', blocked: 'geblockt', 
 export function padTeamHtml(team, name, { heading = 'h2', idPrefix = 'live' } = {}) {
   const id = `${idPrefix}-${team}-name`;
   return `<section class="live-team" data-team="${team}" aria-labelledby="${id}">
-  <${heading} id="${id}" class="live-teamname">${esc(name)}</${heading}>
+  <div class="live-teamhead">
+    <${heading} id="${id}" class="live-teamname">${esc(name)}</${heading}>
+    <!-- Selten gebraucht, deshalb klein neben dem Namen; zweiter Tipp beendet die Phase -->
+    <button type="button" data-key="empty_net" class="live-phase live-gk" aria-pressed="false">Torhüter raus</button>
+  </div>
   <div class="live-group" role="group" aria-label="Schuss">
     <span class="live-grouplabel">Schuss</span>
     ${Object.entries(SHOT_TEXT).map(([k, t]) => `<button type="button" data-key="shot" data-outcome="${k}"${k === 'goal' ? ' class="live-goal"' : ''}>${t}</button>`).join('\n    ')}
   </div>
-  <div class="live-group" role="group" aria-label="Spiel">
+  <div class="live-group live-play" role="group" aria-label="Spiel">
     <span class="live-grouplabel">Spiel</span>
     <!-- &shy;: Trennstellen für schmale Handys, sonst wird die Seite breiter als der Bildschirm -->
     <button type="button" data-key="faceoff">Bully gewonnen</button>
     <button type="button" data-key="turnover">Ball&shy;gewinn</button>
     <button type="button" data-key="free_hit">Frei&shy;schlag</button>
     <button type="button" data-key="counter">Konter</button>
+    <button type="button" data-key="penalty_shot" class="live-penalty">Penalty</button>
   </div>
-  <button type="button" data-key="empty_net" class="live-wide live-phase" aria-pressed="false">Torhüter raus</button>
   <p class="live-count" data-count></p>
 </section>`;
 }
@@ -51,6 +55,7 @@ export function padText({ key, team, outcome }, short) {
   if (key === 'turnover') return `Ballgewinn ${s}`;
   if (key === 'free_hit') return `Freischlag ${s}`;
   if (key === 'counter') return `Konter ${s}`;
+  if (key === 'penalty_shot') return `Penalty ${s}${outcome === 'goal' ? ' verwandelt' : outcome === 'miss' ? ' nicht verwandelt' : ''}`;
   if (key === 'empty_net') return `Torhüter raus ${s}`;
   return key;
 }

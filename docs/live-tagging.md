@@ -42,6 +42,8 @@ Ursprünglicher Plan:
 - Grundsatz: Live-Tags sind vor allem eine **zeitliche Merkhilfe**. Orte (Bully, Freischlag, Schuss) trägt man hinterher in der Spielansicht nach, live kostet jeder zweite Tipp zu viel Aufmerksamkeit.
 - Dazu gekommen je Team: **Freischlag** (`free_hit`, ohne Ort) und **Konter** (`counter`); unter beiden Teams **„Szene markieren“** (neuer Katalog-Code `mark`, ohne Team). Bully bleibt „Bully gewonnen“ je Team, verloren ist der Tipp beim Gegner.
 - Je Team zwei Gruppen: Schuss (4 Knöpfe) und Spiel (Bully gewonnen, Ballgewinn, Freischlag, Konter), dazu Torhüter raus. Feste Trennstellen (`&shy;`) halten die Knöpfe auf 375 px breiten Handys in der Spalte.
+- **Penalty** je Team (`penalty_shot`, dazu gekommen 15.12.2026): Live wird nur „Penalty“ getippt, ohne Ergebnis. Der Saisonmanager kennt nur verwandelte Penaltys (Tor mit `goal_type` „penalty…“). Beim Übernehmen und in „Wie live erfassen“ gilt deshalb: Penaltytor desselben Teams im selben Abschnitt höchstens 30 s Spielzeit daneben → verwandelt, sonst nicht verwandelt (`penaltyOutcome`, `smPenaltyOutcome` in `tags.js`; Spielzeit statt Videozeit, weil die Uhr beim Penalty steht). Ohne Abschnitt und im Penaltyschießen bleibt das Ergebnis offen. So landen auch verschossene Penaltys in Statistik und Kapiteln.
+- „Torhüter raus“ ist selten und steht deshalb klein als Schalter neben dem Teamnamen; die Gruppe „Spiel“ hat fünf Knöpfe (Penalty über die ganze Breite, auf dem Tablet hochkant alle fünf in einer Reihe).
 - Server und Browser prüfen die neuen Schlüssel gleich (`LIVE_KEYS` in `livesync.js` und `lib/live.php`, gemeinsamer Fall in `fixtures/live-clean.json`).
 
 ### Idee: Ort und Folge verbinden (noch nicht geplant)

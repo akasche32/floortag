@@ -4,7 +4,7 @@
 // Durchgang, zum Üben vor dem ersten Einsatz in der Halle und fürs Tablet (Video und Knöpfe nebeneinander).
 // Nur Modus Analyse und nur für freigeschaltete Accounts (wie die Live-Erfassung, features.js).
 import { state, ui } from './state.js';
-import { addTag, openPhase, updateTag } from './tags.js';
+import { addTag, openPhase, updateTag, smPenaltyOutcome } from './tags.js';
 import { periodAtVideo } from './sync.js';
 import { fmt, fmtGame } from './format.js';
 import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName } from './livepad.js';
@@ -44,6 +44,8 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
   function tap(t) {
     if (!player.ready()) { toast('Lade zuerst das Video, dann tippst du mit.'); return; }
     const v = player.now(), snapshot = JSON.parse(JSON.stringify(state.tags));
+    // Penalty: Ergebnis aus dem Saisonmanager (verwandelte stehen dort, verschossene nicht)
+    if (t.key === 'penalty_shot') t = { ...t, outcome: smPenaltyOutcome(t.team, v) };
     let text = padText(t, short);
     if (t.key === 'empty_net') {
       const openTag = openPhase('empty_net', t.team);

@@ -8,6 +8,7 @@
 // Torschüsse werden Kern des geplanten Schuss-Moduls im Vokabular.
 import { state } from './state.js';
 import { periodAtVideo } from './sync.js';
+import { events, gameSec } from './game.js';
 
 export const TAG_STANDARD_VERSION = 1;
 
@@ -165,6 +166,25 @@ export function restoreTag(tag) {
 // Laufende Phase eines Teams (z. B. Torhüter raus ohne Ende)
 export function openPhase(code, team) {
   return state.tags.find(t => t.code === code && t.team === team && t.end == null);
+}
+
+// ===== Penalty: Ergebnis aus dem Saisonmanager =====
+// Live und in „Wie live erfassen“ tippt man nur „Penalty“. Der Saisonmanager kennt verwandelte Penaltys (Tor mit
+// goal_type „penalty…“), aber keine verschossenen. Steht im selben Abschnitt ein Penaltytor desselben Teams höchstens
+// PENALTY_MATCH_SEC Spielzeit daneben, gilt er als verwandelt, sonst als nicht verwandelt. Die Uhr steht beim Penalty,
+// deshalb vergleicht die Spielzeit besser als die Videozeit. Ohne Abschnitt (Pause, Sync fehlt) und im
+// Penaltyschießen bleibt das Ergebnis offen (null).
+export const PENALTY_MATCH_SEC = 30;
+export function penaltyOutcome({ team, p, g }, goals) {
+  if (p == null || p > 4 || g == null || !team) return null;
+  return goals.some(x => x.team === team && x.p === p && Math.abs(x.g - g) <= PENALTY_MATCH_SEC) ? 'goal' : 'miss';
+}
+// Dasselbe für einen Penalty an Videostelle v mit dem geladenen Spiel und Sync
+export function smPenaltyOutcome(team, v) {
+  const at = periodAtVideo(v);
+  const goals = events().filter(e => e.event_type === 'goal' && /penalty/i.test(e.goal_type || ''))
+    .map(e => ({ team: e.event_team, p: e.period, g: gameSec(e) }));
+  return penaltyOutcome({ team, p: at && at.p, g: at && at.g }, goals);
 }
 
 // ===== Penaltyschießen =====

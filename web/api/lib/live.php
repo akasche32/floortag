@@ -13,7 +13,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/features.php';
 
 const LIVE_KEYS = ['shot' => ['on', 'off', 'blocked', 'goal'], 'faceoff' => ['home', 'guest'], 'turnover' => null,
-    'free_hit' => null, 'counter' => null, 'empty_net' => null, 'mark' => null];
+    'free_hit' => null, 'counter' => null, 'penalty_shot' => null, 'empty_net' => null, 'mark' => null];
 const LIVE_NEUTRAL = ['mark']; // ohne Team (Szene markieren)
 const LIVE_TAGS_MAX = 3000;
 const LIVE_GAMES_MAX = 300;   // Erfassungen je Account

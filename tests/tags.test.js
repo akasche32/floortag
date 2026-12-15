@@ -1,7 +1,7 @@
 // Tests für eigene Tags (FloorTag-Standard v1), Tag-Datei und Export
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATALOG, codeOf, addTag, updateTag, setPlayer, removeTag, restoreTag, openPhase, nextShootoutTeam, shootoutActive, shootoutScore, faceoffAdvantage, isShootout, inShootout, panelCodes, normalizePanel, togglePanelKey } from '../web/js/tags.js';
+import { CATALOG, codeOf, penaltyOutcome, addTag, updateTag, setPlayer, removeTag, restoreTag, openPhase, nextShootoutTeam, shootoutActive, shootoutScore, faceoffAdvantage, isShootout, inShootout, panelCodes, normalizePanel, togglePanelKey } from '../web/js/tags.js';
 import { buildTagFile, applyTagFile } from '../web/js/storage.js';
 import { buildClips, tagClips, toSportscodeXml, toEdl } from '../web/js/export.js';
 import { setup, miniGame } from './helpers.js';
@@ -290,4 +290,14 @@ test('Markierte Szene: immer ohne Team, als Clip ohne Gegenperspektive', () => {
   const t = addTag({ code: 'mark', v: 50, team: 'home' });
   assert.equal(t.team, null);
   assert.equal(codeOf('mark').label, 'Markierte Szene');
+});
+
+test('Penalty: Ergebnis aus den Penaltytoren des Saisonmanagers', () => {
+  const goals = [{ team: 'home', p: 2, g: 605 }];
+  assert.equal(penaltyOutcome({ team: 'home', p: 2, g: 610 }, goals), 'goal');
+  assert.equal(penaltyOutcome({ team: 'home', p: 2, g: 640 }, goals), 'miss');   // mehr als 30 s daneben
+  assert.equal(penaltyOutcome({ team: 'guest', p: 2, g: 605 }, goals), 'miss');  // anderes Team
+  assert.equal(penaltyOutcome({ team: 'home', p: 1, g: 605 }, goals), 'miss');   // anderer Abschnitt
+  assert.equal(penaltyOutcome({ team: 'home', p: null, g: null }, goals), null); // Pause oder kein Sync
+  assert.equal(penaltyOutcome({ team: 'home', p: 5, g: 0 }, goals), null);       // Penaltyschießen
 });

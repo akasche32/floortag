@@ -944,6 +944,12 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .live-team button:active { background: var(--team); color: var(--on-badge); }
 .live-team button.live-goal { background: var(--team); color: var(--on-badge); }
 .live-team button.live-wide { min-height: 52px; }
+/* Kopf der Teamhälfte: Name und der seltene Schalter „Torhüter raus“ klein daneben */
+.live-teamhead { display: flex; align-items: center; justify-content: space-between; gap: .3rem .5rem; flex-wrap: wrap; min-width: 0; }
+.live-teamhead .live-teamname { flex: 1 1 6rem; min-width: 0; }
+.live-team button.live-gk { min-height: 34px; padding: .2rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+/* Fünfter Knopf der Gruppe „Spiel“ über die ganze Breite */
+.live-team button.live-penalty { grid-column: 1 / -1; }
 /* Szene markieren: ohne Team, über die ganze Breite */
 .live-markbtn { width: 100%; min-height: 52px; border-radius: 8px; border: 2px dashed var(--estimate); background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 .live-markbtn:active { background: var(--estimate); color: var(--on-badge); }
@@ -1009,5 +1015,7 @@ body.relive .player-wrap { width: min(100%, calc((100dvh - 24rem) * 16 / 9)); mi
 @media (orientation: portrait) and (min-width: 700px) {
   body.relive .player-wrap { width: min(100%, calc((100dvh - 40rem) * 16 / 9)); }
   .relive .live-group { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .relive .live-group.live-play { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .relive .live-team button.live-penalty { grid-column: auto; }
   .relive .live-team button { min-height: 52px; padding: .2rem; line-height: 1.15; }
 }

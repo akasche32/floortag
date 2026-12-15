@@ -36,7 +36,9 @@ test('Teamhälfte: alle Knöpfe, Name maskiert, eigene IDs', () => {
 
 test('Neue Knöpfe: Freischlag, Konter, Szene markieren', () => {
   const html = padTeamHtml('home', 'Heim');
-  for (const k of ['free_hit', 'counter']) assert.match(html, new RegExp(`data-key="${k}"`));
+  for (const k of ['free_hit', 'counter', 'penalty_shot', 'empty_net']) assert.match(html, new RegExp(`data-key="${k}"`));
+  assert.equal(padText({ key: 'penalty_shot', team: 'home', outcome: null }, short), 'Penalty BAL');
+  assert.equal(padText({ key: 'penalty_shot', team: 'guest', outcome: 'miss' }, short), 'Penalty TVEH nicht verwandelt');
   assert.equal(padText({ key: 'free_hit', team: 'home' }, short), 'Freischlag BAL');
   assert.equal(padText({ key: 'counter', team: 'guest' }, short), 'Konter TVEH');
   assert.equal(padText({ key: 'mark', team: null }, () => { throw new Error('kein Team'); }), 'Szene markiert');

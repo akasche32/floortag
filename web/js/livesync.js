@@ -27,6 +27,8 @@ export const LIVE_KEYS = {
   turnover: {},
   free_hit: {},
   counter: {},
+  // Penalty ohne Ergebnis: das kommt beim Übernehmen aus dem Saisonmanager (smPenaltyOutcome in tags.js)
+  penalty_shot: {},
   empty_net: { phase: true },
   // Szene markieren: ohne Team
   mark: { neutral: true }
