@@ -1001,28 +1001,39 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .relive { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
 .relive .live-teamname { font-size: 1.05rem; }
 .relive-note { margin: 0; font-size: .82rem; }
-/* Zeitleiste der Tags in Relive (js/relivetrack.js) */
+/* Zeitleiste der Tags in Relive (js/relivetrack.js): Heim über der Mittellinie, Gast darunter, ohne Team auf der Linie */
 .relive-track { display: flex; flex-direction: column; gap: .35rem; margin-top: .5rem; font-size: .85rem; }
 .relive-track[hidden] { display: none; }
 .rt-top { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; justify-content: space-between; }
-.rt-jumps { display: flex; flex-wrap: wrap; gap: .3rem; }
+.rt-jumps, .rt-tools { display: flex; flex-wrap: wrap; gap: .3rem; }
 .rt-jumps .btn.active { background: var(--pine); border-color: var(--pine); color: var(--on-badge); }
-.rt-title { display: flex; justify-content: space-between; gap: .5rem; color: var(--muted); }
-.rt-bar { position: relative; height: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; overflow: hidden; touch-action: manipulation; }
-.rt-bar.small { height: 24px; }
-.rt-done { position: absolute; top: 0; bottom: 0; left: 0; background: color-mix(in srgb, var(--pine) 12%, transparent); border-right: 2px solid color-mix(in srgb, var(--pine) 45%, transparent); pointer-events: none; }
-.rt-pin { position: absolute; top: 15%; bottom: 15%; width: 4px; margin-left: -2px; padding: 0; border: 0; border-radius: 2px; background: var(--pine); cursor: pointer; }
-.rt-pin::before { content: ""; position: absolute; inset: -6px -5px; }
-.rt-pin.guest, .rt-band.guest, .rt-ev.guest { background: var(--guest); }
-.rt-pin.neutral { background: var(--estimate); }
-.rt-band { position: absolute; top: 30%; bottom: 30%; padding: 0; border: 0; border-radius: 3px; background: var(--pine); opacity: .55; }
-.rt-ev { position: absolute; top: 10%; bottom: 10%; width: 8px; margin-left: -4px; padding: 0; border: 0; border-radius: 50%; background: var(--pine); cursor: pointer; }
-.rt-ev.penalty { border-radius: 1px; width: 6px; margin-left: -3px; opacity: .7; }
-.rt-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+.rt-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .5rem; color: var(--muted); }
+.rt-legend { margin-left: .6rem; }
+.rt-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 .25rem 0 .5rem; background: var(--pine); vertical-align: 1px; }
+.rt-legend i.guest { background: var(--guest); }
+.rt-bar { position: relative; height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; overflow: hidden; touch-action: manipulation; }
+.rt-bar::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); pointer-events: none; }
+.rt-bar.small { height: 30px; }
+.rt-done { position: absolute; top: 0; bottom: 0; left: 0; background: color-mix(in srgb, var(--pine) 10%, transparent); border-right: 2px solid color-mix(in srgb, var(--pine) 45%, transparent); pointer-events: none; }
+/* Punkt: Heim oben, Gast unten, neutral auf der Linie; unsichtbar größere Tippfläche */
+.rt-pin, .rt-ev { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border: 0; border-radius: 50%; background: var(--pine); cursor: pointer; z-index: 1; }
+.rt-pin::before, .rt-ev::before { content: ""; position: absolute; inset: -7px -5px; }
+.rt-pin.home, .rt-ev.home { top: 27%; }
+.rt-pin.guest, .rt-ev.guest { top: 73%; background: var(--guest); }
+.rt-pin.neutral, .rt-ev.neutral { top: 50%; background: var(--estimate); }
+.rt-ev { border-radius: 2px; transform: rotate(45deg); }
+.rt-ev.penalty { opacity: .55; }
+/* Phase (Torhüter raus, Überzahl): Band in der Hälfte des Teams */
+.rt-band { position: absolute; height: 22%; padding: 0; border: 0; border-radius: 3px; background: var(--pine); opacity: .6; cursor: pointer; }
+.rt-band.home { top: 16%; }
+.rt-band.guest { top: 62%; background: var(--guest); }
+.rt-band.neutral { top: 39%; background: var(--estimate); }
+.rt-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; z-index: 2; }
 .rt-rows { display: flex; flex-direction: column; gap: .25rem; }
-.rt-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .4rem; align-items: center; }
+.rt-row { display: grid; grid-template-columns: 8.5rem auto minmax(0, 1fr) auto; gap: .3rem; align-items: center; }
 .rt-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rt-label small { color: var(--muted); }
+.rt-step { min-width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: .7rem; cursor: pointer; touch-action: manipulation; }
 body.relive #app > .side,
 body.relive #app > .stage > :is(.videorow, .strip, .shotbar, .tagbar, .periods, .keys, .relive-entry) { display: none !important; }
 body.relive #app { grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .6rem; }
@@ -1035,7 +1046,8 @@ body.relive .player-wrap { width: min(100%, calc((100dvh - 24rem) * 16 / 9)); mi
   body.relive .relive-note { display: none; }
   /* Handy: Zeitleiste schmal halten, sie steht mit dem Video oben fest */
   .rt-title { display: none; }
-  .rt-bar { height: 28px; }
+  .rt-bar { height: 32px; }
+  .rt-row { grid-template-columns: 6rem auto minmax(0, 1fr) auto; }
 }
 @media (orientation: landscape) and (min-width: 760px) {
   body.relive #app { grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); align-items: start; }
@@ -1051,9 +1063,13 @@ body.relive .player-wrap { width: min(100%, calc((100dvh - 24rem) * 16 / 9)); mi
 }
 /* Tablet hochkant: Knöpfe kompakt (Schuss eine Reihe, Spiel zwei Reihen), damit alles unter das Video passt */
 @media (orientation: portrait) and (min-width: 700px) {
+  /* Aufgeklappte Spuren scrollen für sich, damit die Knöpfe unter dem festen Video bleiben */
+  .rt-rows { max-height: 7.5rem; overflow-y: auto; }
   /* Video möglichst über die volle Breite (ab etwa 1150 px Höhe, z. B. iPad 820 × 1180), auf kleineren Tablets
      so groß, dass Zeitleiste und Knöpfe darunter ohne Scrollen ins Bild passen (42rem für alles außer dem Video) */
   body.relive .player-wrap { width: min(100%, calc((100dvh - 42rem) * 16 / 9)); }
+  /* Spuren aufgeklappt: Video um deren Höhe kleiner */
+  body.relive:has(.rt-rows) .player-wrap { width: min(100%, calc((100dvh - 52rem) * 16 / 9)); }
   .relive .live-group { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .relive .live-group.live-play { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .relive .live-team button { min-height: 52px; padding: .2rem; line-height: 1.15; }

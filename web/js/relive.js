@@ -10,7 +10,7 @@ import { powerplayPenalty, setPpStart, phaseStart, ppDelayEstimate } from './pps
 import { powerPlayPhases } from './phases.js';
 import { events, describe } from './game.js';
 import { codeOf } from './tags.js';
-import { trackModel, trackRange, jumpTargets, trackHtml, LEAD } from './relivetrack.js';
+import { trackModel, trackRange, jumpTargets, trackHtml, videoEnd, stepTo, LEAD } from './relivetrack.js';
 import { fmt, fmtGame } from './format.js';
 import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml, showPpButton } from './livepad.js';
 
@@ -166,9 +166,12 @@ export function mountRelive({ section, entry, track, player, names, short, commi
   }
 
   // ----- Zeitleiste: Tags im Abschnitt an der aktuellen Stelle, Sprünge, Spuren je Code -----
-  const TRACK_KEY = 'floortag:relive-track';
-  let trackOpen = false, range = null;
-  try { trackOpen = localStorage.getItem(TRACK_KEY) === '1'; } catch (e) { /* nur Anzeige */ }
+  const TRACK_KEY = 'floortag:relive-track', SCOPE_KEY = 'floortag:relive-scope';
+  let trackOpen = false, scope = 'period', range = null;
+  try { trackOpen = localStorage.getItem(TRACK_KEY) === '1'; scope = localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'period'; } catch (e) { /* nur Anzeige */ }
+  // Ohne Videolänge (iPad, Video lief nach dem Neuladen noch nicht) reicht die Leiste bis hinter den letzten Tag
+  const end = () => videoEnd(player.duration(), state.periods, state.tags);
+  const rangeAt = v => trackRange(state.periods, v, end(), suggestEnd, scope);
   const tagText = t => {
     const s = padText({ key: t.code, team: t.team, outcome: t.outcome }, short);
     return `${s === t.code ? `${(codeOf(t.code) || {}).label || t.code}${t.team ? ` ${short(t.team)}` : ''}` : s} · ${fmt(t.v)}`;
@@ -189,30 +192,46 @@ export function mountRelive({ section, entry, track, player, names, short, commi
       .filter(e => e.v != null);
   }
   function renderTrack() {
-    if (!on || !player.ready()) { track.innerHTML = ''; return; }
-    const v = player.now();
-    range = trackRange(state.periods, v, player.duration(), suggestEnd);
+    if (!on) { track.innerHTML = ''; return; }
+    const v = player.ready() ? player.now() : 0;
+    range = rangeAt(v);
     const model = trackModel(state.tags, range, { labelOf: c => (codeOf(c) || {}).label || c, pp: trackOpen ? ppBands() : [], events: trackOpen ? smEvents() : [] });
     const jumps = jumpTargets(state.periods, state.tags, periodName);
-    track.innerHTML = trackHtml(model, { title: range.p != null ? periodName(range.p) : 'Ganzes Video', jumps, current: range.p, now: v, open: trackOpen, text: tagText })
+    track.innerHTML = trackHtml(model, { title: range.p != null ? periodName(range.p) : 'Ganzes Video', jumps, current: range.p, now: v, open: trackOpen, scope, text: tagText, names: { home: short('home'), guest: short('guest') } })
       + (jumps.periods.length ? '' : '<p class="note">Setz im Modus Sync die Drittelgrenzen, dann springst du hier von Drittel zu Drittel.</p>');
   }
   // Im Takt nur den Abspielkopf verschieben; neuer Abschnitt → neu zeichnen
   function moveHead() {
-    if (!range || !player.ready()) return;
-    const v = player.now(), r = trackRange(state.periods, v, player.duration(), suggestEnd);
-    if (r.p !== range.p || r.a !== range.a) { renderTrack(); return; }
+    if (!player.ready()) return;
+    const v = player.now(), r = rangeAt(v);
+    if (!range || r.p !== range.p || r.a !== range.a || r.b !== range.b) { renderTrack(); return; }
     const x = Math.min(1, Math.max(0, (v - range.a) / Math.max(1, range.b - range.a)));
     track.querySelectorAll('[data-track-head]').forEach(h => { h.style.left = `${x * 100}%`; });
   }
   track.addEventListener('click', e => {
-    if (!player.ready()) return;
-    const jump = e.target.closest('[data-track-jump]');
-    if (jump) { player.seek(Number(jump.dataset.trackJump)); setTimeout(render, 300); return; }
+    if (e.target.closest('[data-track-scope]')) {
+      scope = scope === 'all' ? 'period' : 'all';
+      try { if (scope === 'all') localStorage.setItem(SCOPE_KEY, 'all'); else localStorage.removeItem(SCOPE_KEY); } catch (err) { /* nur Anzeige */ }
+      renderTrack();
+      return;
+    }
     if (e.target.closest('[data-track-toggle]')) {
       trackOpen = !trackOpen;
       try { if (trackOpen) localStorage.setItem(TRACK_KEY, '1'); else localStorage.removeItem(TRACK_KEY); } catch (err) { /* nur Anzeige */ }
       renderTrack();
+      return;
+    }
+    // Springen geht erst, wenn das Video geladen ist
+    if (!player.ready()) return;
+    const jump = e.target.closest('[data-track-jump]');
+    if (jump) { player.seek(Number(jump.dataset.trackJump)); setTimeout(render, 300); return; }
+    const step = e.target.closest('[data-track-step]');
+    if (step) {
+      const code = step.dataset.code, now = player.now();
+      const vs = code === 'sm' ? smEvents().map(x => x.v) : code === 'pp' ? ppBands().map(x => x.a) : state.tags.filter(t => t.code === code).map(t => t.v);
+      const to = stepTo(vs, now, Number(step.dataset.trackStep));
+      if (to == null) toast(Number(step.dataset.trackStep) > 0 ? 'Danach kommt keiner mehr.' : 'Davor kommt keiner mehr.');
+      else { player.seek(Math.max(0, to - LEAD)); setTimeout(render, 300); }
       return;
     }
     const pin = e.target.closest('[data-track-v]');

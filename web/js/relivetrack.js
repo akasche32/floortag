@@ -1,6 +1,8 @@
 // ===== Zeitleiste für „Wie live erfassen“ (Relive) =====
-// Zeigt die Tags eines Abschnitts (bzw. des ganzen Videos) als Marken, „erfasst bis“ (letzter Tag) und,
-// aufgeklappt, eine Spur je Code. Ohne DOM: liefert Modell und Markup, relive.js zeichnet und reagiert auf Klicks.
+// Zeigt die Tags eines Abschnitts bzw. des ganzen Videos als Punkte: Heimteam über der Mittellinie, Gastteam darunter,
+// ohne Team auf der Linie (wie die Tore auf der Zeitleiste der Spielansicht). Dazu „erfasst bis“ (letzter Tag) und,
+// aufgeklappt, eine Spur je Code mit ◀ ▶ zum vorigen bzw. nächsten Tag dieses Codes (ähnlich Spiideo).
+// Ohne DOM: liefert Modell und Markup, relive.js zeichnet und reagiert auf Klicks.
 import { esc, fmt } from './format.js';
 
 // Reihenfolge der Spuren: wie die Knöpfe, danach alles andere aus dem Katalog
@@ -8,37 +10,56 @@ export const TRACK_ORDER = ['shot', 'faceoff', 'turnover', 'free_hit', 'counter'
 export const LEAD = 3; // Sekunden vor einem Tag bzw. Anpfiff, damit man die Szene von Anfang an sieht
 
 const clamp01 = x => Math.min(1, Math.max(0, x));
+const side = team => (team === 'home' ? 'home' : team === 'guest' ? 'guest' : 'neutral');
 
-// tags: [{ id, code, team, v, end? }], range: { a, b } in Videosekunden
+// tags: [{ id, code, team, outcome, v, end? }], range: { a, b } in Videosekunden
 // extra: { pp: [{ team, a, b }], events: [{ id, kind, team, v, text }] } (Überzahl, Saisonmanager)
 // Liefert { a, b, markers, rows, last, done } mit x/w als Anteil 0–1 der Leiste.
+// Jede Spur trägt counts { home, guest, neutral }.
 export function trackModel(tags, { a, b }, { labelOf = c => c, pp = [], events = [] } = {}) {
   const span = Math.max(1, b - a), x = v => clamp01((v - a) / span);
   const inRange = t => (t.end != null ? t.end >= a && t.v <= b : t.v >= a && t.v <= b);
   const markers = tags.filter(t => t && Number.isFinite(t.v) && inRange(t)).sort((p, q) => p.v - q.v)
     .map(t => ({ id: t.id, code: t.code, team: t.team || null, outcome: t.outcome ?? null, v: t.v, x: x(t.v),
       w: t.end != null && t.end > t.v ? x(t.end) - x(t.v) : 0 }));
+  const count = list => ({ home: list.filter(m => side(m.team) === 'home').length,
+    guest: list.filter(m => side(m.team) === 'guest').length, neutral: list.filter(m => side(m.team) === 'neutral').length });
   const codes = [...new Set(markers.map(m => m.code))]
     .sort((p, q) => (TRACK_ORDER.indexOf(p) + 1 || 99) - (TRACK_ORDER.indexOf(q) + 1 || 99));
-  const rows = codes.map(code => ({ code, label: labelOf(code), count: markers.filter(m => m.code === code).length,
-    markers: markers.filter(m => m.code === code) }));
-  const bands = pp.filter(p => p.b > a && p.a < b).map(p => ({ team: p.team, x: x(p.a), w: x(p.b) - x(p.a) }));
-  if (bands.length) rows.push({ code: 'pp', label: 'Überzahl', count: bands.length, bands });
+  const rows = codes.map(code => {
+    const list = markers.filter(m => m.code === code);
+    return { code, label: labelOf(code), count: list.length, counts: count(list), markers: list };
+  });
+  const bands = pp.filter(p => p.b > a && p.a < b).map(p => ({ team: p.team, v: p.a, x: x(p.a), w: x(p.b) - x(p.a) }));
+  if (bands.length) rows.push({ code: 'pp', label: 'Überzahl', count: bands.length, counts: count(bands), bands });
   const evs = events.filter(e => e.v >= a && e.v <= b).map(e => ({ ...e, x: x(e.v) }));
-  if (evs.length) rows.push({ code: 'sm', label: 'Saisonmanager', count: evs.length, events: evs });
+  if (evs.length) rows.push({ code: 'sm', label: 'Tore, Strafen', count: evs.length, counts: count(evs), events: evs });
   const last = markers.length ? Math.max(...markers.map(m => m.v)) : null;
   return { a, b, markers, rows, last, done: last == null ? 0 : x(last) };
 }
 
-// Bereich der Leiste: der Abschnitt an der Stelle v (Anpfiff bis Ende bzw. geschätztes Ende), sonst das ganze Video.
+// Ende des Videos für die Leiste: Videolänge, sonst (Video noch nicht gestartet, z. B. iPad nach dem Neuladen)
+// hinter dem letzten Tag bzw. Drittelende, damit vorhandene Tags auch ohne Länge zu sehen sind
+export function videoEnd(duration, periods, tags) {
+  if (duration > 0) return duration;
+  const ends = [1];
+  for (const s of Object.values(periods || {})) if (s) ends.push(s.end ?? (s.start != null ? s.start + 1800 : 0));
+  for (const t of tags || []) if (t && Number.isFinite(t.v)) ends.push((t.end ?? t.v) + 30);
+  return Math.max(...ends);
+}
+
+// Bereich der Leiste: scope 'period' = Abschnitt an der Stelle v (Anpfiff bis Ende bzw. geschätztes Ende),
+// außerhalb der Abschnitte und bei scope 'all' das ganze Video (0 bis end).
 // periods: { p: { start, end } }, endOf(p): geschätztes Ende, wenn keins gesetzt ist
-export function trackRange(periods, v, duration, endOf = () => null) {
-  for (const [p, s] of Object.entries(periods || {})) {
-    if (!s || s.start == null) continue;
-    const end = s.end != null ? s.end : endOf(Number(p)) || s.start + 1800;
-    if (v >= s.start - LEAD && v <= end) return { p: Number(p), a: s.start, b: end };
+export function trackRange(periods, v, end, endOf = () => null, scope = 'period') {
+  if (scope !== 'all') {
+    for (const [p, s] of Object.entries(periods || {})) {
+      if (!s || s.start == null) continue;
+      const e = s.end != null ? s.end : endOf(Number(p)) || s.start + 1800;
+      if (v >= s.start - LEAD && v <= e) return { p: Number(p), a: s.start, b: e };
+    }
   }
-  return { p: null, a: 0, b: Math.max(1, duration || 0) };
+  return { p: null, a: 0, b: Math.max(1, end || 0) };
 }
 
 // Sprungziele: Anpfiff je Abschnitt (mit Vorlauf) und der letzte Tag insgesamt
@@ -51,39 +72,50 @@ export function jumpTargets(periods, tags, names) {
   return { periods: out, last: vs.length ? Math.max(...vs) : null };
 }
 
-const teamCls = t => (t === 'home' || t === 'guest' ? t : 'neutral');
+// ◀ ▶ einer Spur: voriger bzw. nächster Zeitpunkt aus vs relativ zur Stelle now.
+// Nach einem Sprung steht das Video LEAD Sekunden vor dem Tag; der zählt dann nicht mehr als „nächster“.
+export function stepTo(vs, now, dir) {
+  const sorted = [...vs].filter(Number.isFinite).sort((p, q) => p - q);
+  if (dir > 0) return sorted.find(v => v > now + LEAD + 0.5) ?? null;
+  return [...sorted].reverse().find(v => v < now - 0.5) ?? null;
+}
+
 const pct = x => `${Math.round(x * 10000) / 100}%`;
 
-// Markup einer Leiste: Marken, optional „erfasst bis“ und Abspielkopf (data-track-head, wird im Takt verschoben)
-function bar(markers, { done = 0, head = null, text = m => '' } = {}) {
+// Markup einer Leiste: Punkte bzw. Bänder je Seite, optional „erfasst bis“ und Abspielkopf
+// (data-track-head, wird im Takt verschoben)
+function bar(items, { done = 0, head = null, text = () => '' } = {}) {
   let h = done ? `<div class="rt-done" style="width:${pct(done)}"></div>` : '';
-  for (const m of markers) {
-    h += m.w ? `<button type="button" class="rt-band ${teamCls(m.team)}" style="left:${pct(m.x)};width:${pct(Math.max(m.w, .01))}" data-track-v="${m.v}" title="${esc(text(m))}"></button>`
-      : `<button type="button" class="rt-pin ${teamCls(m.team)}" style="left:${pct(m.x)}" data-track-v="${m.v}" title="${esc(text(m))}"></button>`;
+  for (const m of items) {
+    const cls = side(m.team), t = esc(text(m));
+    if (m.kind) h += `<button type="button" class="rt-ev ${m.kind} ${cls}" style="left:${pct(m.x)}" data-track-v="${m.v}" title="${t}" aria-label="${t}"></button>`;
+    else if (m.w) h += `<button type="button" class="rt-band ${cls}" style="left:${pct(m.x)};width:${pct(Math.max(m.w, .006))}" data-track-v="${m.v}" title="${t}" aria-label="${t}"></button>`;
+    else h += `<button type="button" class="rt-pin ${cls}" style="left:${pct(m.x)}" data-track-v="${m.v}" title="${t}" aria-label="${t}"></button>`;
   }
   if (head != null) h += `<div class="rt-head" data-track-head style="left:${pct(head)}"></div>`;
   return h;
 }
+const countText = c => [c.home && `${c.home} H`, c.guest && `${c.guest} G`, c.neutral && `${c.neutral}`].filter(Boolean).join(' · ');
 
 // Ganze Zeitleiste: Kopf mit Sprüngen, Hauptleiste, aufgeklappt eine Spur je Code
-// model aus trackModel; opts: { title, jumps, current, now, open, text(marker) }
-export function trackHtml(model, { title, jumps, current = null, now = null, open = false, text = () => '' }) {
+// model aus trackModel; opts: { title, jumps, current, now, open, scope, text(marker), names: { home, guest } }
+export function trackHtml(model, { title, jumps, current = null, now = null, open = false, scope = 'period', text = () => '', names = {} }) {
   const head = now == null ? null : clamp01((now - model.a) / Math.max(1, model.b - model.a));
   const btns = jumps.periods.map(j => `<button type="button" class="btn ghost small${j.p === current ? ' active' : ''}" data-track-jump="${j.v}"${j.p === current ? ' aria-current="true"' : ''}>${esc(j.label)}</button>`).join('');
   const last = jumps.last != null ? `<button type="button" class="btn ghost small" data-track-jump="${Math.max(0, jumps.last - 1)}">Weiter bei ${fmt(jumps.last)}</button>` : '';
+  const legend = names.home ? `<span class="rt-legend"><i class="home"></i>${esc(names.home)} <i class="guest"></i>${esc(names.guest)}</span>` : '';
   let h = `<div class="rt-top"><div class="rt-jumps" role="group" aria-label="Springen">${btns}${last}</div>`
-    + `<button type="button" class="btn ghost small" data-track-toggle aria-expanded="${open}">${open ? 'Spuren zuklappen' : 'Alle Spuren'}</button></div>`
-    + `<div class="rt-title"><span>${esc(title)}</span><span>${model.markers.length ? `${model.markers.length} Tags · erfasst bis ${fmt(model.last)}` : 'noch keine Tags'}</span></div>`
+    + `<div class="rt-tools"><button type="button" class="btn ghost small" data-track-scope aria-pressed="${scope === 'all'}">${scope === 'all' ? 'Nur Drittel' : 'Ganzes Video'}</button>`
+    + `<button type="button" class="btn ghost small" data-track-toggle aria-expanded="${open}">${open ? 'Spuren zuklappen' : 'Alle Spuren'}</button></div></div>`
+    + `<div class="rt-title"><span>${esc(title)}${legend}</span><span>${model.markers.length ? `${model.markers.length} Tags · erfasst bis ${fmt(model.last)}` : 'noch keine Tags'}</span></div>`
     + `<div class="rt-bar" data-track-bar>${bar(model.markers, { done: model.done, head, text })}</div>`;
   if (open) {
     h += '<div class="rt-rows">' + model.rows.map(r => {
-      let inner = '';
-      if (r.markers) inner = bar(r.markers, { text });
-      else if (r.bands) inner = r.bands.map(b => `<div class="rt-band ${teamCls(b.team)}" style="left:${pct(b.x)};width:${pct(Math.max(b.w, .01))}"></div>`).join('');
-      else if (r.events) inner = r.events.map(e => `<button type="button" class="rt-ev ${e.kind} ${teamCls(e.team)}" style="left:${pct(e.x)}" data-track-v="${e.v}" title="${esc(e.text)}"></button>`).join('');
-      if (head != null) inner += `<div class="rt-head" data-track-head style="left:${pct(head)}"></div>`;
-      return `<div class="rt-row"><span class="rt-label">${esc(r.label)} <small>${r.count}</small></span><div class="rt-bar small" data-track-bar>${inner}</div></div>`;
-    }).join('') + '</div>' + (model.rows.length ? '' : '<p class="note">In diesem Abschnitt gibt es noch keine Tags.</p>');
+      const items = r.markers || r.bands || r.events;
+      const nav = d => `<button type="button" class="rt-step" data-track-step="${d}" data-code="${esc(r.code)}" aria-label="${d > 0 ? 'Nächster' : 'Voriger'}: ${esc(r.label)}">${d > 0 ? '▶' : '◀'}</button>`;
+      return `<div class="rt-row"><span class="rt-label" title="${esc(r.label)}">${esc(r.label)} <small>${countText(r.counts)}</small></span>`
+        + `${nav(-1)}<div class="rt-bar small" data-track-bar>${bar(items, { head, text: r.events ? e => e.text : r.bands ? b => `Überzahl ${b.team === 'home' ? names.home || 'Heim' : names.guest || 'Gast'} · ${fmt(b.v)}` : text })}</div>${nav(1)}</div>`;
+    }).join('') + '</div>' + (model.rows.length ? '' : `<p class="note">${scope === 'all' ? 'Im Video' : 'In diesem Abschnitt'} gibt es noch keine Tags.</p>`);
   }
   return h;
 }
