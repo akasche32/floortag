@@ -40,6 +40,7 @@ export function mountRelive({ section, entry, track, player, names, short, commi
     track.hidden = false;
     document.body.classList.add('relive');
     render();
+    fitVideo();
     // Hochkant (Handy, Tablet): Video oben an den Rand, darunter die Knöpfe
     const stage = document.querySelector('main > .stage');
     if (stage) window.scrollTo({ top: stage.getBoundingClientRect().top + window.scrollY - 8, behavior: 'smooth' });
@@ -50,7 +51,32 @@ export function mountRelive({ section, entry, track, player, names, short, commi
     section.hidden = true;
     track.hidden = true;
     document.body.classList.remove('relive');
+    const wrap = document.querySelector('.player-wrap');
+    if (wrap) wrap.style.removeProperty('width');
   }
+
+  // Tablet hochkant: Video so groß, dass alles bis „Rückgängig“ ohne Scrollen ins Bild passt. Gemessen statt
+  // geschätzt, weil Safari je nach Gerät, Leisten und Textgröße andere Höhen meldet (iPad 810 × 1080: per CSS-Formel
+  // blieben 190 px leer). Mit aufgeklappten Spuren bzw. Trimm-Editor bleibt die Größe, die Seite scrollt dann.
+  const PORTRAIT = window.matchMedia('(orientation: portrait) and (min-width: 700px)');
+  let fitting = 0;
+  function fitVideo() {
+    const wrap = document.querySelector('.player-wrap'), bottom = section.querySelector('.live-bottom');
+    if (!on || !wrap || !bottom) return;
+    if (!PORTRAIT.matches) { wrap.style.removeProperty('width'); return; }
+    if (track.querySelector('.rt-rows, .rt-trim')) return;
+    const h = wrap.getBoundingClientRect().height;
+    const end = bottom.getBoundingClientRect().bottom + window.scrollY; // Ende von „Rückgängig“ auf der Seite
+    const rest = end - h + 8;                                            // alles außer dem Video, mit Rand
+    const max = wrap.parentElement.getBoundingClientRect().width;
+    const w = Math.max(Math.min(max, 288), Math.min(max, (window.innerHeight - rest) * 16 / 9));
+    if (Math.abs(w - wrap.getBoundingClientRect().width) > 2) wrap.style.width = `${Math.floor(w)}px`;
+  }
+  const refit = () => { clearTimeout(fitting); fitting = setTimeout(fitVideo, 60); };
+  window.addEventListener('resize', refit);
+  PORTRAIT.addEventListener?.('change', refit);
+  // Höhe der Knöpfe bzw. Zeitleiste ändert sich (Umbruch, neue Zeile): neu messen
+  if (window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(section); ro.observe(track); }
 
   function tap(t) {
     if (!player.ready()) { toast('Lade zuerst das Video, dann tippst du mit.'); return; }
@@ -221,6 +247,7 @@ export function mountRelive({ section, entry, track, player, names, short, commi
     track.innerHTML = trackHtml(model, { title: range.p != null ? periodName(range.p) : 'Ganzes Video', jumps, current: range.p, now: v, open: trackOpen, scope, text: tagText, names: { home: short('home'), guest: short('guest') }, sel: trimId })
       + trimBox(player.ready() ? v : null)
       + (jumps.periods.length ? '' : '<p class="note">Setz im Modus Sync die Drittelgrenzen, dann springst du hier von Drittel zu Drittel.</p>');
+    refit(); // Höhe der Zeitleiste kann sich geändert haben (zugeklappt, Umbruch)
   }
   // Im Takt nur den Abspielkopf verschieben; neuer Abschnitt → neu zeichnen
   function moveHead() {
