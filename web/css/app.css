@@ -1062,7 +1062,8 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .rt-step { min-width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-size: .7rem; cursor: pointer; touch-action: manipulation; }
 body.relive #app > .side,
 body.relive #app > .stage > :is(.videorow, .strip, .shotbar, .tagbar, .periods, .keys, .relive-entry) { display: none !important; }
-body.relive #app { grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .6rem; }
+/* width: body ist eine Flexbox, ohne volle Breite schrumpft main auf die Breite des Videos (iPad 1032 px: alles 800 px) */
+body.relive #app { grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .6rem; width: 100%; box-sizing: border-box; }
 /* Kopfzeile nur mit dem Spiel: Ansicht und Teilen braucht es beim Mittippen nicht, „Fertig“ führt zurück */
 body.relive .topbar .header-actions { display: none; }
 body.relive .topbar { padding-block: .4rem; }
