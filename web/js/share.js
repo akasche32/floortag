@@ -19,6 +19,8 @@ export function packTag(t) {
   if (t.comment) p.m = t.comment;
   if (t.end != null) p.e = Math.round(t.end * 10) / 10;
   if (t.shootout) p.s = 1;
+  if (t.pre != null) p.i = t.pre; // eigene Grenzen der Szene (Trimmen)
+  if (t.post != null) p.u = t.post;
   if (t.loc) p.l = [t.loc.x, t.loc.y]; // Schussposition in Metern (shotgeo.js)
   if (t.attrs && Object.keys(t.attrs).length) p.x = t.attrs; // spätere Schussmerkmale, unverändert weitergeben
   return p;
@@ -28,6 +30,8 @@ export function unpackTag(p, i) {
     outcome: p.o || null, place: p.p || null, players: { home: p.h ?? null, guest: p.a ?? null }, comment: p.m || '' };
   if (codeOf(p.c) && codeOf(p.c).phase) t.end = p.e ?? null;
   if (p.s) t.shootout = true;
+  if (typeof p.i === 'number') t.pre = p.i;
+  if (typeof p.u === 'number') t.post = p.u;
   if (Array.isArray(p.l) && p.l.length === 2) t.loc = { x: p.l[0], y: p.l[1] };
   if (p.x && typeof p.x === 'object') t.attrs = p.x;
   return t;

@@ -23,6 +23,8 @@ const FIELDS = [
   [t => t.place, (t, v) => { t.place = v; }],
   [t => t.comment, (t, v) => { t.comment = v; }],
   [t => t.end, (t, v) => { t.end = v; }],
+  [t => t.pre, (t, v) => { t.pre = v; }], // eigene Grenzen der Szene
+  [t => t.post, (t, v) => { t.post = v; }],
   [t => t.players && t.players.home, (t, v) => { t.players = { ...t.players, home: v }; }],
   [t => t.players && t.players.guest, (t, v) => { t.players = { ...t.players, guest: v }; }],
   [t => t.loc, (t, v) => { t.loc = v; }] // Schussposition

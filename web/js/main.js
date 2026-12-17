@@ -5,7 +5,7 @@ import { prepareGame, events, findEvent, periodLength, teamShort } from './game.
 import { timeOf, place, setMissing, addAnchor, removeAnchor, gameTimeFor, correctGameTime } from './sync.js';
 import { save, restore, ownVideos, videoChoice, setVideoChoice, hasOwnWork, pickVideo,buildSyncFile, syncFileName, applySyncFile, saveTags, buildTagFile, tagFileName, applyTagFile, readTagFile, readOwnTags, hasOwnSync } from './storage.js';
 import { mergeTagLayer, mergeSummary } from './merge.js';
-import { CATALOG, normalizePanel, togglePanelKey, codeOf, smPenaltyOutcome, addTag, findTag, updateTag, setPlayer, removeTag, restoreTag, openPhase, nextShootoutTeam, shootoutActive, isShootout, other } from './tags.js';
+import { CATALOG, normalizePanel, togglePanelKey, codeOf, smPenaltyOutcome, addTag, findTag, updateTag, setPlayer, removeTag, restoreTag, openPhase, nextShootoutTeam, shootoutActive, isShootout, other, tagRange, trimTag, resetTrim, codeLead } from './tags.js';
 import { buildClips, toSportscodeXml, toCsv, toEdl } from './export.js';
 import * as yt from './player.js';
 import { hasConsent, giveConsent, revokeConsent, isRemembered } from './consent.js';
@@ -33,6 +33,7 @@ import { installShortcuts, gameShortcuts } from './shortcuts.js';
 import { loadVocabulary } from './vocab.js';
 import { installTooltips } from './tooltip.js';
 import { fetchHighlights, guessFromScenes } from './highlights.js';
+import { mountTrim } from './trimview.js';
 installTooltips();
 import { setVocabulary, setAnswer, setRaw, clearDescription, PROFILES, nextOpenGoal, getVocabulary } from './goaldesc.js';
 
@@ -339,7 +340,7 @@ const livePanel = mountLivePanel($('#liveImport'), {
 // „Wie live erfassen“: große Knöpfe neben dem Video, Tags an der Videozeit (Modus Analyse, Beta wie die Live-Erfassung)
 const relive = mountRelive({
   section: $('#relive'), entry: $('#reliveEntry'), track: $('#reliveTrack'),
-  player: { ready: yt.isReady, now: yt.now, seek: yt.seek, duration: yt.duration },
+  player: { ready: yt.isReady, now: yt.now, seek: yt.seek, duration: yt.duration, play: yt.play },
   names: () => ({ home: state.game.home_team_name, guest: state.game.guest_team_name }),
   short: teamShort,
   commit: commitTags,
@@ -914,11 +915,22 @@ function tagBarClick(e) {
   }
   else if (d.tagact === 'delete') { deleteTag(tag.id); return; }
   else if (d.tagact === 'close') { ui.tagId = null; renderAll(); return; }
+  else if (d.tagact === 'trim') { ui.trimId = ui.trimId === tag.id ? null : tag.id; ui.trimWiden = { l: 0, r: 0 }; renderAll(); return; }
   else return;
   commitTags();
 }
 $('#tagbar').addEventListener('click', tagBarClick);
 $('#shotbar').addEventListener('click', tagBarClick);
+// Szene eines Tags trimmen (trim.js, trimview.js): sofort gespeichert, „Standard“ nimmt eigene Grenzen zurück
+const trimOptions = {
+  tagOf: id => findTag(id), rangeOf: tag => tagRange(tag),
+  trim: (id, edge) => { trimTag(id, edge); commitTags(); },
+  reset: id => { resetTrim(id); commitTags(); showToast('Szene wieder mit Vor- und Nachlauf des Codes.'); },
+  widen: side => { ui.trimWiden = { ...ui.trimWiden, [side]: (ui.trimWiden[side] || 0) + 5 }; renderAll(); },
+  player: { now: () => yt.now(), seek: t => yt.seek(t), play: () => yt.play() }
+};
+mountTrim($('#tagbar'), trimOptions);
+mountTrim($('#shotbar'), trimOptions);
 // ===== Schuss-Modul: Schussort auf dem Feld =====
 // Ein Tipp legt einen Torschuss an (Team = wer auf dieser Hälfte angreift) oder setzt die Position des gewählten
 // Schusses, solange er keine hat. Den Punkt des gewählten Schusses kann man ziehen.
@@ -999,7 +1011,7 @@ $('#tagList').addEventListener('click', e => {
   }
   const b = e.target.closest('[data-act="selecttag"]'); if (!b) return;
   const tag = findTag(b.dataset.id); if (!tag) return;
-  if (ui.mode === 'view') { yt.seek(tag.v - state.leadIn); yt.play(); return; }
+  if (ui.mode === 'view') { const r = tagRange(tag); yt.seek(r ? r.start : tag.v - state.leadIn); yt.play(); return; }
   ui.tagId = tag.id; yt.seek(tag.v - 3); renderAll();
 });
 // Statistik: Abschnitt wählen, Vollständigkeit abhaken, kopieren

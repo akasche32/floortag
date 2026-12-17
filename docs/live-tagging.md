@@ -53,6 +53,7 @@ Ursprünglicher Plan:
 - Passende Strafe: gegen den Gegner, höchstens 2 s nach dem Tipp gepfiffen, Tipp vor dem Ende der Überzahl laut Strafen (auch über 5:3 → 5:4 hinweg); von mehreren die letzte. Das getippte Ende wird nur geprüft (Hinweis ab 15 s Abweichung), die Strafen bleiben verbindlich.
 - Live (`live.html`): wie „Torhüter raus“, zweiter Tipp beendet, beim Gegner steht „Unterzahl“ (Tipp dort ändert nichts). Relive: der Tipp setzt den Beginn sofort; der Knopf leuchtet, solange die Überzahl nach gesetztem Beginn läuft.
 - 6 gegen 5 hält weiterhin „Torhüter raus“ fest (fließt in die Spielstärke ein).
+- Vorgemerkt (17.12.2026): Ende der Überzahl trimmen. Beginn ist `state.ppStart`, das Ende rechnet `phases.js` aus Strafen und Toren über die Spielzeit. Eine Korrektur (`ppEnd`, Sync-Ebene) bräuchte auch die Spielstärke; erst bauen, wenn Tests zeigen, dass das berechnete Ende oft danebenliegt. Kurze Tags und „Torhüter raus“ lassen sich seit 17.12.2026 trimmen (`trim.js`).
 
 ### Idee: Ort und Folge verbinden (noch nicht geplant)
 

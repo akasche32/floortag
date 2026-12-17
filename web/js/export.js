@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { fmtGame } from './format.js';
 import { events, periodList, periodTitle, teamShort, personLabel, gameSec } from './game.js';
 import { timeOf, videoTimeAt, periodAtVideo } from './sync.js';
-import { codeOf, other, outcomeLabel, placeLabel, faceoffAdvantage, goalieAt, isShootout, vocabIdOf } from './tags.js';
+import { codeOf, other, outcomeLabel, placeLabel, faceoffAdvantage, goalieAt, isShootout, vocabIdOf, tagRange } from './tags.js';
 import { powerPlayPhases } from './phases.js';
 import { ppDelayEstimate, phaseStart } from './ppstart.js';
 import { lineupOf, hasLineup } from './lineups.js';
@@ -94,15 +94,9 @@ export function buildClips() {
 export function tagClips(tag, names) {
   const def = codeOf(tag.code);
   if (!def || def.noClip) return [];
-  let start, end;
-  if (def.phase) {
-    if (tag.end == null || tag.end <= tag.v) return []; // Phase noch offen
-    start = tag.v; end = tag.end;
-  } else if (def.duration) {
-    start = tag.v; end = tag.v + state[def.duration];
-  } else {
-    start = Math.max(0, tag.v - state.leadIn); end = tag.v + state.leadOut;
-  }
+  const range = tagRange(tag); // Vor- und Nachlauf je Code bzw. eigene Grenzen (tags.js)
+  if (!range) return []; // Phase noch offen
+  const { start, end } = range;
   const team = tag.team, opp = other(team);
   const labels = [];
   if (team) labels.push(['Team', names[team]]);

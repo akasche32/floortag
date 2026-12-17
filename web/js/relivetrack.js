@@ -84,13 +84,17 @@ const pct = x => `${Math.round(x * 10000) / 100}%`;
 
 // Markup einer Leiste: Punkte bzw. Bänder je Seite, optional „erfasst bis“ und Abspielkopf
 // (data-track-head, wird im Takt verschoben)
-function bar(items, { done = 0, head = null, text = () => '' } = {}) {
+function bar(items, { done = 0, head = null, text = () => '', sel = null } = {}) {
   let h = done ? `<div class="rt-done" style="width:${pct(done)}"></div>` : '';
   for (const m of items) {
     const cls = side(m.team), t = esc(text(m));
     if (m.kind) h += `<button type="button" class="rt-ev ${m.kind} ${cls}" style="left:${pct(m.x)}" data-track-v="${m.v}" title="${t}" aria-label="${t}"></button>`;
-    else if (m.w) h += `<button type="button" class="rt-band ${cls}" style="left:${pct(m.x)};width:${pct(Math.max(m.w, .006))}" data-track-v="${m.v}" title="${t}" aria-label="${t}"></button>`;
-    else h += `<button type="button" class="rt-pin ${cls}" style="left:${pct(m.x)}" data-track-v="${m.v}" title="${t}" aria-label="${t}"></button>`;
+    else {
+      // Tags tragen ihre ID (Trimmen in Relive), Überzahl-Bänder nicht; sel = gerade getrimmter Tag
+      const id = m.id ? ` data-track-id="${esc(m.id)}"` : '', on = m.id && m.id === sel ? ' sel' : '';
+      if (m.w) h += `<button type="button" class="rt-band ${cls}${on}" style="left:${pct(m.x)};width:${pct(Math.max(m.w, .006))}" data-track-v="${m.v}"${id} title="${t}" aria-label="${t}"></button>`;
+      else h += `<button type="button" class="rt-pin ${cls}${on}" style="left:${pct(m.x)}" data-track-v="${m.v}"${id} title="${t}" aria-label="${t}"></button>`;
+    }
   }
   if (head != null) h += `<div class="rt-head" data-track-head style="left:${pct(head)}"></div>`;
   return h;
@@ -99,7 +103,7 @@ const countText = c => [c.home && `${c.home} H`, c.guest && `${c.guest} G`, c.ne
 
 // Ganze Zeitleiste: Kopf mit Sprüngen, Hauptleiste, aufgeklappt eine Spur je Code
 // model aus trackModel; opts: { title, jumps, current, now, open, scope, text(marker), names: { home, guest } }
-export function trackHtml(model, { title, jumps, current = null, now = null, open = false, scope = 'period', text = () => '', names = {} }) {
+export function trackHtml(model, { title, jumps, current = null, now = null, open = false, scope = 'period', text = () => '', names = {}, sel = null }) {
   const head = now == null ? null : clamp01((now - model.a) / Math.max(1, model.b - model.a));
   const btns = jumps.periods.map(j => `<button type="button" class="btn ghost small${j.p === current ? ' active' : ''}" data-track-jump="${j.v}"${j.p === current ? ' aria-current="true"' : ''}>${esc(j.label)}</button>`).join('');
   const last = jumps.last != null ? `<button type="button" class="btn ghost small" data-track-jump="${Math.max(0, jumps.last - 1)}">Weiter bei ${fmt(jumps.last)}</button>` : '';
@@ -108,13 +112,13 @@ export function trackHtml(model, { title, jumps, current = null, now = null, ope
     + `<div class="rt-tools"><button type="button" class="btn ghost small" data-track-scope aria-pressed="${scope === 'all'}">${scope === 'all' ? 'Nur Drittel' : 'Ganzes Video'}</button>`
     + `<button type="button" class="btn ghost small" data-track-toggle aria-expanded="${open}">${open ? 'Spuren zuklappen' : 'Alle Spuren'}</button></div></div>`
     + `<div class="rt-title"><span>${esc(title)}${legend}</span><span>${model.markers.length ? `${model.markers.length} Tags · erfasst bis ${fmt(model.last)}` : 'noch keine Tags'}</span></div>`
-    + `<div class="rt-bar" data-track-bar>${bar(model.markers, { done: model.done, head, text })}</div>`;
+    + `<div class="rt-bar" data-track-bar>${bar(model.markers, { done: model.done, head, text, sel })}</div>`;
   if (open) {
     h += '<div class="rt-rows">' + model.rows.map(r => {
       const items = r.markers || r.bands || r.events;
       const nav = d => `<button type="button" class="rt-step" data-track-step="${d}" data-code="${esc(r.code)}" aria-label="${d > 0 ? 'Nächster' : 'Voriger'}: ${esc(r.label)}">${d > 0 ? '▶' : '◀'}</button>`;
       return `<div class="rt-row"><span class="rt-label" title="${esc(r.label)}">${esc(r.label)} <small>${countText(r.counts)}</small></span>`
-        + `${nav(-1)}<div class="rt-bar small" data-track-bar>${bar(items, { head, text: r.events ? e => e.text : r.bands ? b => `Überzahl ${b.team === 'home' ? names.home || 'Heim' : names.guest || 'Gast'} · ${fmt(b.v)}` : text })}</div>${nav(1)}</div>`;
+        + `${nav(-1)}<div class="rt-bar small" data-track-bar>${bar(items, { head, sel, text: r.events ? e => e.text : r.bands ? b => `Überzahl ${b.team === 'home' ? names.home || 'Heim' : names.guest || 'Gast'} · ${fmt(b.v)}` : text })}</div>${nav(1)}</div>`;
     }).join('') + '</div>' + (model.rows.length ? '' : `<p class="note">${scope === 'all' ? 'Im Video' : 'In diesem Abschnitt'} gibt es noch keine Tags.</p>`);
   }
   return h;

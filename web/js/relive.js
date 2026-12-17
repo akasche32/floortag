@@ -9,9 +9,11 @@ import { periodAtVideo, timeOf, suggestEnd, videoTimeAt } from './sync.js';
 import { powerplayPenalty, setPpStart, phaseStart, ppDelayEstimate } from './ppstart.js';
 import { powerPlayPhases } from './phases.js';
 import { events, describe } from './game.js';
-import { codeOf } from './tags.js';
+import { codeOf, findTag, tagRange, trimTag, resetTrim, codeLead } from './tags.js';
+import { trimWindow, trimSummary, trimHtml } from './trim.js';
+import { mountTrim, moveTrimHead } from './trimview.js';
 import { trackModel, trackRange, jumpTargets, trackHtml, videoEnd, stepTo, LEAD } from './relivetrack.js';
-import { fmt, fmtGame } from './format.js';
+import { fmt, fmtGame, esc } from './format.js';
 import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml, showPpButton } from './livepad.js';
 
 const UNDO_MAX = 30;
@@ -168,6 +170,24 @@ export function mountRelive({ section, entry, track, player, names, short, commi
   // ----- Zeitleiste: Tags im Abschnitt an der aktuellen Stelle, Sprünge, Spuren je Code -----
   const TRACK_KEY = 'floortag:relive-track', SCOPE_KEY = 'floortag:relive-scope';
   let trackOpen = false, scope = 'period', range = null;
+  // Tipp auf einen Punkt: Szene dieses Tags unter der Zeitleiste trimmen
+  let trimId = null, widen = { l: 0, r: 0 };
+  function trimBox(now) {
+    const tag = trimId && findTag(trimId), r = tag && tagRange(tag);
+    if (!r) return '';
+    const def = codeOf(tag.code);
+    return `<div class="rt-trim"><p class="rt-trim-head"><strong>${esc(tagText(tag))}</strong> <span class="rt-trim-sum">${esc(trimSummary(r, tag.v, def.phase))}</span>`
+      + ` <button type="button" class="btn ghost small" data-trim-close>Schließen</button></p>`
+      + trimHtml({ id: tag.id, v: tag.v, range: r, win: trimWindow(r, tag.v, widen), phase: !!def.phase,
+        custom: tag.pre != null || tag.post != null, std: def.duration ? null : codeLead(def.key), now }) + '</div>';
+  }
+  mountTrim(track, {
+    tagOf: id => findTag(id), rangeOf: tag => tagRange(tag),
+    trim: (id, edge) => { trimTag(id, edge); commit(); },
+    reset: id => { resetTrim(id); commit(); },
+    widen: side => { widen = { ...widen, [side]: widen[side] + 5 }; renderTrack(); },
+    player: { now: () => player.now(), seek: t => player.seek(t), play: () => player.play && player.play() }
+  });
   try { trackOpen = localStorage.getItem(TRACK_KEY) === '1'; scope = localStorage.getItem(SCOPE_KEY) === 'all' ? 'all' : 'period'; } catch (e) { /* nur Anzeige */ }
   // Ohne Videolänge (iPad, Video lief nach dem Neuladen noch nicht) reicht die Leiste bis hinter den letzten Tag
   const end = () => videoEnd(player.duration(), state.periods, state.tags);
@@ -197,7 +217,9 @@ export function mountRelive({ section, entry, track, player, names, short, commi
     range = rangeAt(v);
     const model = trackModel(state.tags, range, { labelOf: c => (codeOf(c) || {}).label || c, pp: trackOpen ? ppBands() : [], events: trackOpen ? smEvents() : [] });
     const jumps = jumpTargets(state.periods, state.tags, periodName);
-    track.innerHTML = trackHtml(model, { title: range.p != null ? periodName(range.p) : 'Ganzes Video', jumps, current: range.p, now: v, open: trackOpen, scope, text: tagText, names: { home: short('home'), guest: short('guest') } })
+    if (trimId && !findTag(trimId)) trimId = null;
+    track.innerHTML = trackHtml(model, { title: range.p != null ? periodName(range.p) : 'Ganzes Video', jumps, current: range.p, now: v, open: trackOpen, scope, text: tagText, names: { home: short('home'), guest: short('guest') }, sel: trimId })
+      + trimBox(player.ready() ? v : null)
       + (jumps.periods.length ? '' : '<p class="note">Setz im Modus Sync die Drittelgrenzen, dann springst du hier von Drittel zu Drittel.</p>');
   }
   // Im Takt nur den Abspielkopf verschieben; neuer Abschnitt → neu zeichnen
@@ -207,8 +229,11 @@ export function mountRelive({ section, entry, track, player, names, short, commi
     if (!range || r.p !== range.p || r.a !== range.a || r.b !== range.b) { renderTrack(); return; }
     const x = Math.min(1, Math.max(0, (v - range.a) / Math.max(1, range.b - range.a)));
     track.querySelectorAll('[data-track-head]').forEach(h => { h.style.left = `${x * 100}%`; });
+    moveTrimHead(track, v);
   }
   track.addEventListener('click', e => {
+    if (e.target.closest('[data-trim]')) return; // Trimm-Editor (trimview.js)
+    if (e.target.closest('[data-trim-close]')) { trimId = null; renderTrack(); return; }
     if (e.target.closest('[data-track-scope]')) {
       scope = scope === 'all' ? 'period' : 'all';
       try { if (scope === 'all') localStorage.setItem(SCOPE_KEY, 'all'); else localStorage.removeItem(SCOPE_KEY); } catch (err) { /* nur Anzeige */ }
@@ -235,7 +260,11 @@ export function mountRelive({ section, entry, track, player, names, short, commi
       return;
     }
     const pin = e.target.closest('[data-track-v]');
-    if (pin) { player.seek(Math.max(0, Number(pin.dataset.trackV) - LEAD)); setTimeout(render, 300); return; }
+    if (pin) {
+      // Tag: springen und darunter zum Trimmen öffnen (zweiter Tipp auf denselben Punkt schließt)
+      if (pin.dataset.trackId) { trimId = trimId === pin.dataset.trackId ? null : pin.dataset.trackId; widen = { l: 0, r: 0 }; }
+      player.seek(Math.max(0, Number(pin.dataset.trackV) - LEAD)); setTimeout(render, 300); return;
+    }
     const bar = e.target.closest('[data-track-bar]');
     if (bar && range) {
       const r = bar.getBoundingClientRect();

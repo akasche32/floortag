@@ -7,7 +7,9 @@ import { buildChapters, CHAPTER_TAGS } from './chapters.js';
 import { buildClips, EDL_SCOPES } from './export.js';
 import { powerPlayPhases } from './phases.js';
 import { ppDelayEstimate, phaseStart, phaseOfPenalty, phaseAfterBreak, ppStartOf, ppStartPlacement } from './ppstart.js';
-import { CATALOG, PANELS, panelCodes, normalizePanel, codeOf, fill, outcomeLabel, placeLabel, findTag, openPhase, shootoutScore, nextShootoutTeam, isShootout, faceoffAdvantage, goalieAt, goalkeepers } from './tags.js';
+import { CATALOG, PANELS, panelCodes, normalizePanel, codeOf, fill, outcomeLabel, placeLabel, findTag, openPhase, shootoutScore, nextShootoutTeam, isShootout, faceoffAdvantage, goalieAt, goalkeepers, tagRange, codeLead } from './tags.js';
+import { trimWindow, trimSummary, trimHtml } from './trim.js';
+import { moveTrimHead } from './trimview.js';
 import { personLabel } from './game.js';
 import { statPeriods, statRows, computeStats, signed, goalSituations, situationLabels } from './stats.js';
 import { lineupOf, forcedPlayers, fieldPlayers } from './lineups.js';
@@ -346,6 +348,7 @@ export function updateClock() {
   if (!yt.isReady() || !state.game) return;
   const t = yt.now(), dur = yt.duration();
   $('#clock').textContent = fmt(t);
+  if (ui.trimId) { moveTrimHead($('#tagbar'), t); moveTrimHead($('#shotbar'), t); }
   const ph = document.getElementById('playhead');
   if (ph && dur) ph.style.left = `${Math.min(100, t / dur * 100)}%`;
   else if (dur && $('#strip').hidden) renderStrip();
@@ -524,6 +527,14 @@ function tagEditor(names) {
   // Beendete Phase: neu starten, z. B. wenn der Torhüter am Spielende mehrmals raus- und reingeht
   const restart = def.key === 'empty_net' ? 'Torhüter wieder raus' : 'Neue Phase ab jetzt';
   if (def.phase) rows.push(['Ende', tag.end != null ? `<span class="te-info">${fmt(tag.end)}</span> <button data-tagact="endnow">Auf aktuelle Zeit setzen</button> <button data-tagact="restart">${restart}</button>` : '<button data-tagact="endnow">Jetzt beenden</button>']);
+  // Szene: Beginn und Ende (Vor- und Nachlauf je Code, eigene Grenzen nach dem Trimmen)
+  const range = tagRange(tag), trimming = range && ui.trimId === tag.id;
+  if (range) {
+    const custom = tag.pre != null || tag.post != null;
+    rows.push(['Szene', `<span class="te-info">${esc(trimSummary(range, tag.v, def.phase))}${custom ? ' · getrimmt' : ''}</span> <button data-tagact="trim" aria-expanded="${trimming}">${trimming ? 'Trimmen beenden' : 'Trimmen'}</button>`]);
+  }
+  const trimBox = trimming ? trimHtml({ id: tag.id, v: tag.v, range, win: trimWindow(range, tag.v, ui.trimWiden), phase: !!def.phase,
+    custom: tag.pre != null || tag.post != null, std: def.duration ? null : codeLead(def.key), now: yt.isReady() ? yt.now() : null }) : '';
   const title = [def.label, tag.outcome && outcomeLabel(def, tag.outcome, names)].filter(Boolean).join(' · ');
   return `
     <div class="tag-editor">
@@ -536,6 +547,7 @@ function tagEditor(names) {
         </span>
       </div>
       ${rows.map(([l, c]) => `<div class="te-row"><span class="te-lbl">${esc(l)}</span><div class="te-ctl">${c}</div></div>`).join('')}
+      ${trimBox}
     </div>`;
 }
 

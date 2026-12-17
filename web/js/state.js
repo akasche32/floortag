@@ -52,6 +52,8 @@ export const ui = {
   pubVersions: null,   // Liste der veröffentlichten Versionen, wenn aufgeklappt
   tagTeam: 'home',     // Team für neue Tags
   tagId: null,         // Tag in der Nachtragsleiste
+  trimId: null,        // Tag, dessen Szene gerade getrimmt wird (trim.js)
+  trimWiden: { l: 0, r: 0 }, // Ausschnitt der Trimm-Leiste erweitert (Sekunden je Seite)
   shootout: false,     // Modus Penaltyschießen
   sideTab: 'events',   // Reiter der rechten Spalte: events | tags | stats
   statScope: 'all',    // Statistik: 'all' oder Abschnittsnummer

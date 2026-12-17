@@ -13,36 +13,90 @@ import { events, gameSec } from './game.js';
 export const TAG_STANDARD_VERSION = 1;
 
 // {home}/{guest} in Texten werden durch die Kurznamen der Teams ersetzt
+// lead: Vor- und Nachlauf der Szene in Sekunden relativ zur Einstellung (leadIn/leadOut, Standard 8 s / 5 s),
+// weil Szenen je Code anders liegen: beim Bully passiert vorher wenig, beim Ballgewinn zählt, was danach kommt.
+// Je Tag lässt sich das mit pre/post überschreiben (Trimmen, tagRange).
 export const CATALOG = [
   // Torschuss mit optionaler Position loc { x, y } (Schuss-Modul, siehe shots.js und shotgeo.js).
   // „Tor“ kam mit dem Schuss-Modul dazu, damit Tore eine Position bekommen; gezählt werden Tore weiter aus dem Saisonmanager.
   { key: 'shot', label: 'Torschuss', players: 'team',
     outcomes: [['on', 'aufs Tor'], ['off', 'daneben'], ['blocked', 'geblockt'], ['goal', 'Tor']],
     derived: { on: 'Save', blocked: 'Block' } },
-  { key: 'penalty_shot', label: 'Penalty', players: 'team',
+  { key: 'penalty_shot', label: 'Penalty', players: 'team', lead: { pre: -2, post: -2 },
     outcomes: [['goal', 'verwandelt'], ['miss', 'nicht verwandelt']],
     derived: { miss: 'Penalty gehalten' }, vocab: 'fb:setpiece.penalty_shot', vocabShootout: 'fb:setpiece.shootout' },
-  { key: 'faceoff', label: 'Bully', players: 'both', teamFromOutcome: true,
+  { key: 'faceoff', label: 'Bully', players: 'both', teamFromOutcome: true, lead: { pre: -5, post: 3 },
     outcomes: [['home', '{home} gewinnt'], ['guest', '{guest} gewinnt'], ['draw', 'unentschieden']],
     places: [['center', 'Mittellinie'], ['half_home', 'Hälfte {home}'], ['half_guest', 'Hälfte {guest}']],
     derived: { home: 'Bully verloren', guest: 'Bully verloren' }, vocab: 'fb:setpiece.faceoff' },
   // Ohne Spieler: Wer den Freischlag ausführt, sagt für die Analyse wenig. Offizieller Begriff ist „Freischlag“ (so auch im Vokabular)
-  { key: 'free_hit', label: 'Freischlag', vocab: 'fb:setpiece.free_hit',
+  { key: 'free_hit', label: 'Freischlag', vocab: 'fb:setpiece.free_hit', lead: { pre: -4, post: 5 },
     places: [['corner', 'Ecke'], ['side', 'außen'], ['middle', 'Mitte'], ['own_half', 'eigene Hälfte']],
     derivedAll: 'Freischlagabwehr' },
-  { key: 'turnover', label: 'Ballgewinn', players: 'team', derivedAll: 'Ballverlust' },
+  { key: 'turnover', label: 'Ballgewinn', players: 'team', derivedAll: 'Ballverlust', lead: { pre: -3, post: 5 } },
   { key: 'counter', label: 'Konter', players: 'team', duration: 'counterLen', derivedAll: 'Konterabwehr', vocab: 'fb:origin.transition' },
   // Torhüter raus: eigenes Tor leer; die Spielstärke (z. B. fb:strength.pp.6v5) ergibt sich aus der Zählung, nicht aus dem Tag
   { key: 'empty_net', label: 'Torhüter raus', phase: true, vocab: 'fb:tag.own_net_empty' },
-  { key: 'special', label: 'Besonderes Ereignis', players: 'team', teamOptional: true, comment: true },
+  { key: 'special', label: 'Besonderes Ereignis', players: 'team', teamOptional: true, comment: true, lead: { pre: 4, post: 3 } },
   // Kein eigener Clip: legt fest, wer ab dieser Szene im Tor steht (Torhüterwechsel)
   { key: 'goalie', label: 'Torhüter', players: 'team', goalieOnly: true, noClip: true },
   // Merkhilfe ohne Bedeutung: „hier später genauer hinsehen“, vor allem beim Mittippen (live und „Wie live erfassen“).
   // Ohne Team (neutral), mit Kommentar; als Clip im Export, nicht in der Community-Ebene. Keine Taste (nur 1–9).
-  { key: 'mark', label: 'Markierte Szene', neutral: true, teamOptional: true, comment: true }
+  // Vorlauf länger: man tippt meist erst, wenn die Szene schon vorbei ist
+  { key: 'mark', label: 'Markierte Szene', neutral: true, teamOptional: true, comment: true, lead: { pre: 7, post: 3 } }
 ];
 
 export function codeOf(key) { return CATALOG.find(c => c.key === key); }
+
+// Standard-Vor- und -Nachlauf eines Codes in Sekunden (Einstellung + Abweichung des Codes, nie negativ)
+export function codeLead(key) {
+  const d = (codeOf(key) || {}).lead || {};
+  return { pre: Math.max(0, state.leadIn + (d.pre || 0)), post: Math.max(0, state.leadOut + (d.post || 0)) };
+}
+
+// Szene eines Tags in Videosekunden { start, end }, null bei offener Phase bzw. Tag ohne Clip.
+// Phasen: Beginn und Ende des Tags. Codes mit Dauer (Konter): ab dem Tag, Dauer aus der Einstellung.
+// Sonst Vor- und Nachlauf des Codes. Eigene Grenzen pro Tag (pre/post, Sekunden vor bzw. nach v) gehen vor,
+// sie wandern mit, wenn der Tag verschoben wird.
+export const TRIM_MAX = 120;
+// Abstände dürfen negativ sein (Szene beginnt erst nach dem Tag), anders als Videozeiten
+const round01 = v => Math.round(v * 10) / 10;
+export function tagRange(tag) {
+  const def = codeOf(tag && tag.code);
+  if (!def || def.noClip) return null;
+  if (def.phase) return tag.end == null || tag.end <= tag.v ? null : { start: tag.v, end: tag.end };
+  const std = def.duration ? { pre: 0, post: state[def.duration] } : codeLead(def.key);
+  const pre = tag.pre ?? std.pre, post = tag.post ?? std.post;
+  return { start: round1(tag.v - pre), end: round1(tag.v + post) };
+}
+// Setzt eigene Grenzen (Videosekunden); passt eine Grenze zum Standard, fällt das Feld wieder weg.
+// Phasen: Beginn und Ende des Tags selbst. Mindestens 1 s Szene, höchstens TRIM_MAX vor bzw. nach dem Tag.
+export function trimTag(id, { start, end }) {
+  const tag = findTag(id), def = tag && codeOf(tag.code);
+  if (!def || def.noClip) return null;
+  if (def.phase) {
+    const changes = {};
+    if (start != null) changes.v = Math.max(0, Math.min(start, (tag.end ?? Infinity) - 1));
+    if (end != null) changes.end = Math.max(end, (changes.v ?? tag.v) + 1);
+    return updateTag(id, changes);
+  }
+  const std = def.duration ? { pre: 0, post: state[def.duration] } : codeLead(def.key);
+  if (start != null) {
+    const pre = round01(Math.min(TRIM_MAX, Math.max(-(tag.post ?? std.post) + 1, tag.v - Math.max(0, start))));
+    if (Math.abs(pre - std.pre) < 0.05) delete tag.pre; else tag.pre = pre;
+  }
+  if (end != null) {
+    const post = round01(Math.min(TRIM_MAX, Math.max(-(tag.pre ?? std.pre) + 1, end - tag.v)));
+    if (Math.abs(post - std.post) < 0.05) delete tag.post; else tag.post = post;
+  }
+  return tag;
+}
+// Eigene Grenzen entfernen (Standard des Codes gilt wieder)
+export function resetTrim(id) {
+  const tag = findTag(id);
+  if (tag) { delete tag.pre; delete tag.post; }
+  return tag;
+}
 
 // ===== Tag-Panels: welche Codes die Tag-Leiste zeigt =====
 // Nur eine Vorliebe dieses Browsers (floortag:tag-panel), keine Analysedaten: nicht im Spielstand, Link oder Tag-Datei.

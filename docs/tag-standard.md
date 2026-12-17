@@ -30,6 +30,24 @@ Welche Codes die Tag-Leiste zeigt, wählt man oben in der Leiste: „Nur Schüss
 
 `mark` (seit 15.12.2026) ist eine reine Merkhilfe („hier später genauer hinsehen“), vor allem beim Mittippen live und in „Wie live erfassen“. Keine Taste (die Tasten 1–9 bleiben den übrigen Codes), nicht in der Community-Ebene.
 
+## Szene: Vor- und Nachlauf, Trimmen
+
+Ein Tag ist ein Zeitpunkt; die Szene (Clip im Export, auf der Szenen-Seite, in Playlisten und beim Präsentieren) liegt drumherum. Vor- und Nachlauf kommen aus den Einstellungen (Standard 8 s / 5 s) und weichen je Code ab, weil Szenen unterschiedlich liegen (`lead` im Katalog, `codeLead` in `tags.js`):
+
+| Code | vorher | danach | Grund |
+|---|---|---|---|
+| Torschuss | 8 s | 5 s | Standard |
+| Penalty | 6 s | 3 s | Anlauf kurz, danach wenig |
+| Bully | 3 s | 8 s | vorher Aufstellung, wichtig ist, was daraus wird |
+| Freischlag | 4 s | 10 s | ebenso |
+| Ballgewinn | 5 s | 10 s | was folgt, zählt |
+| Konter | 0 s | Einstellung „Konter“ (10 s) | Tag beim Beginn des Konters |
+| Besonderes Ereignis | 12 s | 8 s | wird meist hinterher getippt |
+| Markierte Szene | 15 s | 8 s | wird meist hinterher getippt |
+| Torhüter raus | Beginn | Ende | Phase |
+
+Jede Szene lässt sich trimmen (Nachtrag „Szene · Trimmen“, in Relive Tipp auf den Punkt der Zeitleiste): Leiste mit zwei Griffen, „Beginn hier“, „Ende hier“, ±1 s, „Standard“. Gespeichert als `pre`/`post` (Sekunden vor bzw. nach dem Tag) am Tag, verschiebt man den Tag, wandert die Szene mit. Bei Phasen ändern sich Beginn und Ende der Phase selbst. In der Community-Ebene stehen eigene Grenzen nicht; dort gilt der Standard des Codes.
+
 ## Open Floorball Vocabulary
 
 FloorTag nutzt die Begriffe des [Open Floorball Vocabulary](https://github.com/jarse32/Open-Floorball-Vocabulary), wo es passt. Eingebunden ist eine feste Release-Version als Kopie in `web/vocab/` (aktuell 0.3.0), aktualisiert mit `npm run vocab -- v0.3.1`; zur Laufzeit wird nichts von GitHub geladen. Im Export steht der Begriff als Label „Vokabular“ am Clip des handelnden Teams, die Tag-Datei nennt die Version (`vocabulary`).

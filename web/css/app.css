@@ -1001,6 +1001,32 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .relive { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
 .relive .live-teamname { font-size: 1.05rem; }
 .relive-note { margin: 0; font-size: .82rem; }
+/* Szene eines Tags trimmen (js/trim.js, js/trimview.js): Leiste mit zwei Griffen wie der Clip-Editor in Spiideo */
+.trim { display: flex; flex-direction: column; gap: .45rem; margin-top: .5rem; padding: .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.tm-top { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+.tm-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .4rem; align-items: center; }
+.tm-bar { position: relative; height: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; touch-action: none; }
+.tm-sel { position: absolute; top: 4px; bottom: 4px; background: color-mix(in srgb, var(--pine) 22%, transparent); border: 1px solid var(--pine); border-radius: 4px; pointer-events: none; }
+.tm-tag { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--pine); pointer-events: none; }
+/* Griff: schmal sichtbar, breite Fläche zum Greifen (Finger) */
+.tm-handle { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--pine); cursor: ew-resize; touch-action: none; z-index: 2; }
+.tm-handle::before { content: ""; position: absolute; inset: 0 -14px; }
+.tm-handle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tm-handle.dragging { background: var(--ink); }
+.tm-head { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; z-index: 1; }
+.tm-times { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; justify-content: space-between; font-size: .85rem; }
+.tm-edge { display: inline-flex; align-items: center; gap: .3rem; }
+.tm-lbl { color: var(--muted); }
+.tm-time { font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: center; }
+.tm-time small { display: block; color: var(--muted); font-size: .75rem; }
+.tm-len { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tag-editor .trim { margin: .3rem 0 0; }
+/* In Relive unter der Zeitleiste */
+.rt-trim { display: flex; flex-direction: column; gap: .2rem; }
+.rt-trim-head { margin: .3rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.rt-trim-head .btn { margin-left: auto; }
+.rt-pin.sel, .rt-band.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+
 /* Zeitleiste der Tags in Relive (js/relivetrack.js): Heim über der Mittellinie, Gast darunter, ohne Team auf der Linie */
 .relive-track { display: flex; flex-direction: column; gap: .35rem; margin-top: .5rem; font-size: .85rem; }
 .relive-track[hidden] { display: none; }
