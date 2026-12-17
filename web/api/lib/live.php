@@ -13,8 +13,9 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/features.php';
 
 const LIVE_KEYS = ['shot' => ['on', 'off', 'blocked', 'goal'], 'faceoff' => ['home', 'guest'], 'turnover' => null,
-    'free_hit' => null, 'counter' => null, 'penalty_shot' => null, 'empty_net' => null, 'mark' => null];
+    'free_hit' => null, 'counter' => null, 'penalty_shot' => null, 'empty_net' => null, 'powerplay' => null, 'mark' => null];
 const LIVE_NEUTRAL = ['mark']; // ohne Team (Szene markieren)
+const LIVE_PHASES = ['empty_net', 'powerplay']; // mit Ende (Torhüter raus, Überzahl)
 const LIVE_TAGS_MAX = 3000;
 const LIVE_GAMES_MAX = 300;   // Erfassungen je Account
 const LIVE_BYTES_MAX = 400000;
@@ -48,7 +49,7 @@ function ft_live_clean(mixed $raw): ?array {
         if ($out !== null && !in_array($t['outcome'] ?? null, $out, true)) continue;
         if ($t['key'] === 'faceoff' && $t['outcome'] !== $team) continue;
         $tag = ['id' => $id, 'key' => $t['key'], 'team' => $neutral ? null : $team, 'outcome' => $out !== null ? $t['outcome'] : null, 'at' => $at];
-        if ($t['key'] === 'empty_net') { $end = ft_live_time($t['end'] ?? null); $tag['end'] = $end !== null && $end >= $at ? $end : null; }
+        if (in_array($t['key'], LIVE_PHASES, true)) { $end = ft_live_time($t['end'] ?? null); $tag['end'] = $end !== null && $end >= $at ? $end : null; }
         $tags[] = $tag; $seen[$id] = true; $seq = max($seq, (int) $m[1]);
         if (count($tags) > LIVE_TAGS_MAX) throw new FtLiveError('Zu viele Tags in der Live-Datei.', 413);
     }

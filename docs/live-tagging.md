@@ -43,8 +43,16 @@ Ursprünglicher Plan:
 - Dazu gekommen je Team: **Freischlag** (`free_hit`, ohne Ort) und **Konter** (`counter`); unter beiden Teams **„Szene markieren“** (neuer Katalog-Code `mark`, ohne Team). Bully bleibt „Bully gewonnen“ je Team, verloren ist der Tipp beim Gegner.
 - Je Team zwei Gruppen: Schuss (4 Knöpfe) und Spiel (Bully gewonnen, Ballgewinn, Freischlag, Konter), dazu Torhüter raus. Feste Trennstellen (`&shy;`) halten die Knöpfe auf 375 px breiten Handys in der Spalte.
 - **Penalty** je Team (`penalty_shot`, dazu gekommen 15.12.2026): Live wird nur „Penalty“ getippt, ohne Ergebnis. Der Saisonmanager kennt nur verwandelte Penaltys (Tor mit `goal_type` „penalty…“). Beim Übernehmen und in „Wie live erfassen“ gilt deshalb: Penaltytor desselben Teams im selben Abschnitt höchstens 30 s Spielzeit daneben → verwandelt, sonst nicht verwandelt (`penaltyOutcome`, `smPenaltyOutcome` in `tags.js`; Spielzeit statt Videozeit, weil die Uhr beim Penalty steht). Ohne Abschnitt und im Penaltyschießen bleibt das Ergebnis offen. So landen auch verschossene Penaltys in Statistik und Kapiteln.
-- „Torhüter raus“ ist selten und steht deshalb klein als Schalter neben dem Teamnamen; die Gruppe „Spiel“ hat fünf Knöpfe (Penalty über die ganze Breite, auf dem Tablet hochkant alle fünf in einer Reihe).
+- „Torhüter raus“ ist selten und steht deshalb klein als Schalter neben dem Teamnamen; die Gruppe „Spiel“ hatte fünf Knöpfe (seit 17.12.2026 sechs mit „Überzahl“) (Penalty über die ganze Breite, auf dem Tablet hochkant alle fünf in einer Reihe).
 - Server und Browser prüfen die neuen Schlüssel gleich (`LIVE_KEYS` in `livesync.js` und `lib/live.php`, gemeinsamer Fall in `fixtures/live-clean.json`).
+
+### Überzahl (17.12.2026)
+
+- Wunsch: eine Zeitspanne markieren, in der ein Team in Über- bzw. Unterzahl spielt. Über- und Unterzahl berechnet FloorTag aber schon aus den Strafen im Saisonmanager (`phases.js`, Regeln wie im Dashboard). Unsicher ist nur, wann nach dem Pfiff wirklich wieder gespielt wird (bisher geschätzt, Durchschnitt der gesetzten Abstände bzw. 45 s).
+- Deshalb wird der Knopf **„Überzahl“** (`powerplay`, Phase) kein eigener Tag. Er setzt den Spielbeginn nach der passenden Strafe des Gegners (`state.ppStart`); so gibt es Über- und Unterzahl nicht doppelt (berechnet und getippt), und Szenen, Kapitel und Export sitzen ohne Schätzung.
+- Passende Strafe: gegen den Gegner, höchstens 2 s nach dem Tipp gepfiffen, Tipp vor dem Ende der Überzahl laut Strafen (auch über 5:3 → 5:4 hinweg); von mehreren die letzte. Das getippte Ende wird nur geprüft (Hinweis ab 15 s Abweichung), die Strafen bleiben verbindlich.
+- Live (`live.html`): wie „Torhüter raus“, zweiter Tipp beendet, beim Gegner steht „Unterzahl“ (Tipp dort ändert nichts). Relive: der Tipp setzt den Beginn sofort; der Knopf leuchtet, solange die Überzahl nach gesetztem Beginn läuft.
+- 6 gegen 5 hält weiterhin „Torhüter raus“ fest (fließt in die Spielstärke ein).
 
 ### Idee: Ort und Folge verbinden (noch nicht geplant)
 

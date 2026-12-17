@@ -8,7 +8,7 @@ import {
   newLive, newDeviceId, cleanLive, startPeriod, endPeriod, addLiveTag, removeLiveTag, runningPeriod,
   openLivePhase, endLivePhase, livePeriodAt, liveSummary
 } from './livesync.js';
-import { padTeamHtml, padMarkHtml, padTap, padText, countText, periodName, SWAP_KEY, swapText, undoHtml } from './livepad.js';
+import { padTeamHtml, padMarkHtml, padTap, padText, countText, periodName, SWAP_KEY, swapText, undoHtml, showPpButton } from './livepad.js';
 import { esc } from './format.js';
 import { hasFeature } from './features.js';
 import { rememberReturn } from './account.js';
@@ -109,7 +109,7 @@ const short = team => (team === 'home' ? game.homeShort : game.guestShort);
 const nextPeriod = () => (live.periods.length ? live.periods[live.periods.length - 1].period + 1 : 1);
 
 function tagText(t) {
-  return padText(t, short) + (t.key === 'empty_net' && t.end ? ` (bis ${clockTime(t.end)})` : '');
+  return padText(t, short) + ((t.key === 'empty_net' || t.key === 'powerplay') && t.end ? ` (bis ${clockTime(t.end)})` : '');
 }
 const dateDe = iso => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('.') : iso || '');
 const clockTime = ms => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -175,6 +175,8 @@ function render() {
     en.textContent = open ? 'Torhüter wieder drin' : 'Torhüter raus';
     en.classList.toggle('active', !!open);
     en.setAttribute('aria-pressed', open ? 'true' : 'false');
+    showPpButton(box.querySelector('[data-key="powerplay"]'), !!openLivePhase(live, 'powerplay', team),
+      !!openLivePhase(live, 'powerplay', team === 'home' ? 'guest' : 'home'));
   }
   $('#undoBtn').disabled = !undo.length;
   $('#undoBtn').innerHTML = undoHtml(undo[undo.length - 1]);
@@ -214,6 +216,11 @@ function onPad(e) {
   if (key === 'empty_net') {
     const open = openLivePhase(live, 'empty_net', team);
     if (open) { change(endLivePhase(live, open.id, now), `Torhüter ${short(team)} wieder drin`); return; }
+  }
+  if (key === 'powerplay') {
+    const open = openLivePhase(live, 'powerplay', team), other = team === 'home' ? 'guest' : 'home';
+    if (open) { change(endLivePhase(live, open.id, now), `Überzahl ${short(team)} beendet`); return; }
+    if (openLivePhase(live, 'powerplay', other)) { toast(`${short(team)} in Unterzahl. Beenden mit „Überzahl läuft“ bei ${short(other)}.`); return; }
   }
   const r = addLiveTag(live, tap, now);
   change(r.live, tagText(r.tag) + (runningPeriod(live) ? '' : ' (in der Pause)'));

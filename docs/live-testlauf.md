@@ -1,6 +1,6 @@
 # Testdurchlauf Live-Erfassung und „Wie live erfassen“
 
-Stand 15.12.2026. Ziel: Fehler finden, bevor die Live-Erfassung in der Halle läuft und weitere Beta-Accounts sie bekommen. Reihenfolge von bequem (zu Hause, mit Video) bis echt (Halle). Jeder Block dauert etwa 10–20 Minuten.
+Stand 17.12.2026. Ziel: Fehler finden, bevor die Live-Erfassung in der Halle läuft und weitere Beta-Accounts sie bekommen. Reihenfolge von bequem (zu Hause, mit Video) bis echt (Halle). Jeder Block dauert etwa 10–20 Minuten.
 
 ## Vorbereitung
 
@@ -16,6 +16,7 @@ Stand 15.12.2026. Ziel: Fehler finden, bevor die Live-Erfassung in der Halle lä
 3. Video laufen lassen, je Team jeden Knopf einmal tippen. Erwartet: kurze Meldung mit Text und Videozeit, Zählung im Team ändert sich, oben stehen Drittel und Spielzeit (bzw. „Drittel noch nicht gesetzt“).
 4. „Torhüter raus“ (klein neben dem Namen) an und wieder aus. Erwartet: orange, Text „Torhüter wieder drin“, danach wieder normal.
 5. „Penalty“ tippen: im Drittel „nicht verwandelt“ bzw. bei einem Penaltytor in der Nähe „verwandelt“. In der Pause bleibt das Ergebnis offen.
+5a. Zu einer Strafe spulen, „Überzahl“ beim Team mit mehr Spielern tippen, sobald wieder gespielt wird. Erwartet: Meldung „Überzahl … ab hier“ mit der Strafe, der Knopf leuchtet „Überzahl läuft“, beim Gegner steht „Unterzahl“. Nach „Fertig“ zeigt die Zeile der Strafe den gesetzten Beginn. „Überzahl“ ohne passende Strafe: Hinweis, nichts ändert sich.
 6. „Szene markieren“: Meldung „Szene markiert“, in der Tag-Liste ohne Team.
 7. „Rückgängig“ mehrmals: nimmt der Reihe nach zurück, am Ende ausgegraut.
 8. „Fertig“ (bzw. Esc an der Tastatur): normale Ansicht, im Reiter „Tags“ stehen alle Tipps an der richtigen Stelle. Zwei, drei Tags anklicken: Springt das Video an die erwartete Szene?
@@ -25,7 +26,7 @@ Stand 15.12.2026. Ziel: Fehler finden, bevor die Live-Erfassung in der Halle lä
 ## B · Live-Seite als Probe (zu Hause, Video auf einem zweiten Bildschirm)
 
 1. Auf dem iPhone `live.html` öffnen, Spiel-ID eingeben. Teamnamen stimmen, nichts ragt über den Rand.
-2. Beim Anpfiff im Video „Anpfiff 1. Drittel“, dann eine Weile mittippen (alle Knöpfe, auch „Szene markieren“ und „Penalty“), dann „Ende 1. Drittel“.
+2. Beim Anpfiff im Video „Anpfiff 1. Drittel“, dann eine Weile mittippen (alle Knöpfe, auch „Szene markieren“, „Penalty“ und bei einer Strafe im Video „Überzahl“ zu Beginn und Ende), dann „Ende 1. Drittel“.
 3. In der Pause tippen: Meldung sagt „(in der Pause)“.
 4. „Liste“: alle Tipps mit Uhrzeit, einen löschen. „Rückgängig“ nimmt auch Anpfiff und Ende zurück.
 5. Statuszeile unten: „Am Account gesichert um …“.
@@ -37,7 +38,7 @@ Stand 15.12.2026. Ziel: Fehler finden, bevor die Live-Erfassung in der Halle lä
 
 1. Spiel aus B öffnen, Modus Analyse, Bereich „Live-Erfassung übernehmen“. Bei mehreren Erfassungen (Safari, App) erscheint die Auswahl.
 2. Anpfiff je Drittel aus dem Sync bzw. „Jetzt setzen“. Vorschau der ersten Tags: Springen sie an die richtige Stelle? Wenn alle gleich daneben liegen: Feinversatz ±1 s.
-3. „Tags übernehmen“: Anzahl stimmt, Pausen-Tags fehlen (so gewollt), Penaltys haben ein Ergebnis, markierte Szenen kein Team. „Rückgängig“ in der Meldung testen.
+3. „Tags übernehmen“: Anzahl stimmt, Pausen-Tags fehlen (so gewollt), Penaltys haben ein Ergebnis, markierte Szenen kein Team, die Meldung nennt gesetzte Überzahl-Beginne (Zeile der Strafe prüfen). „Rückgängig“ in der Meldung testen.
 4. Einen übernommenen Tag nachbearbeiten (Spieler, Ort), dann noch einmal übernehmen: Der Nachtrag bleibt, es entstehen keine doppelten Tags.
 5. Statistik und Export (CSV) kurz ansehen: Freischläge, Konter, Penaltys tauchen auf.
 

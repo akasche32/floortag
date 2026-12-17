@@ -22,7 +22,9 @@ const SKIP = {
 // current(): { gameId, videoId, periods, anchors, tags, teamShort(team) } oder null (geteilte Ansicht, kein Spiel)
 // player: { ready(), now(), seek(t), duration() }; setStart(p, v) setzt den Drittelbeginn im Sync,
 // applyTags(tags) übernimmt die neuen Tags (speichern, zeichnen); toast(text, action)
-export function mountLivePanel(section, { current, player, setStart, applyTags, toast }) {
+// powerplay: { apply([{ team, v, end }]) → { set, unmatched, endOff }, snapshot(), restore(s) } für getippte Überzahl
+// (wird kein Tag, sondern setzt den Spielbeginn nach der Strafe, siehe ppstart.js)
+export function mountLivePanel(section, { current, player, setStart, applyTags, powerplay, toast }) {
   const panel = section.querySelector('[data-panel]');
   let key = null;    // Spiel und Video, für die live und fine gelten
   let live = null, fromFile = false, fine = 0;
@@ -91,7 +93,8 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
   }
 
   function compute(cur) {
-    return liveToTags(live, { periods: cur.periods, fine, duration: player.ready() ? player.duration() : 0, anchors: cur.anchors });
+    const r = liveToTags(live, { periods: cur.periods, fine, duration: player.ready() ? player.duration() : 0, anchors: cur.anchors });
+    return { ...r, tags: r.tags.filter(t => t.code !== 'powerplay'), pp: r.tags.filter(t => t.code === 'powerplay') };
   }
 
   function render(cur) {
@@ -129,20 +132,24 @@ export function mountLivePanel(section, { current, player, setStart, applyTags, 
         + ` <strong>${fine > 0 ? '+' : ''}${fine} s</strong> <button type="button" class="btn ghost small" data-live-fine="1" aria-label="1 Sekunde später">+1 s</button></div>` : '')
       + (skipped.length ? `<p class="note">Nicht übernommen: ${esc(skipped.join(', '))}.</p>` : '')
       + `<div class="export-actions">`
-      + (r.tags.length ? `<button type="button" class="btn" data-live-apply>${done ? `${plural(r.tags.length, 'Tag', 'Tags')} erneut übernehmen` : `${plural(r.tags.length, 'Tag', 'Tags')} übernehmen`}</button>` : '')
+      + (r.tags.length || r.pp.length ? `<button type="button" class="btn" data-live-apply>${!r.tags.length ? 'Überzahl übernehmen' : done ? `${plural(r.tags.length, 'Tag', 'Tags')} erneut übernehmen` : `${plural(r.tags.length, 'Tag', 'Tags')} übernehmen`}</button>` : '')
       + `<label class="btn ghost file-btn">Andere Live-Datei laden<input type="file" data-live-file accept=".json,application/json"></label></div>`
+      + (r.pp.length ? `<p class="note">Dazu ${r.pp.length}× Überzahl: setzt den Spielbeginn nach der passenden Strafe (sonst geschätzt). Über- und Unterzahl selbst kommen aus den Strafen.</p>` : '')
       + (done ? `<p class="note">${plural(done, 'Tag ist', 'Tags sind')} schon übernommen. Erneut übernehmen zieht Zeit und Ende nach, Nachgetragenes bleibt.</p>` : '');
   }
 
   function applyNow() {
     const cur = current();
     if (!cur) return;
-    const before = cur.tags.map(t => JSON.parse(JSON.stringify(t)));
+    const before = cur.tags.map(t => JSON.parse(JSON.stringify(t))), ppBefore = powerplay.snapshot();
     const r = compute(cur), { tags, stats } = applyLiveTags(cur.tags, r.tags);
+    const pp = r.pp.length ? powerplay.apply(r.pp.map(t => ({ team: t.team, v: t.v, end: t.end }))) : null;
     applyTags(tags);
     const parts = [stats.added && `${plural(stats.added, 'Tag', 'Tags')} übernommen`, stats.moved && `${stats.moved} verschoben`,
-      stats.duplicates && `${stats.duplicates} schon vorhanden`, stats.unchanged && `${stats.unchanged} unverändert`].filter(Boolean);
-    toast(`Live-Erfassung: ${parts.join(', ') || 'nichts zu übernehmen'}.`, ['Rückgängig', () => { applyTags(before); const c = current(); if (c) fine = inferFine(c); update(); }]);
+      stats.duplicates && `${stats.duplicates} schon vorhanden`, stats.unchanged && `${stats.unchanged} unverändert`,
+      pp && pp.set && `Überzahl: ${plural(pp.set, 'Beginn', 'Beginne')} gesetzt`, pp && pp.unmatched && `${pp.unmatched}× Überzahl ohne passende Strafe`,
+      pp && pp.endOff && `bei ${pp.endOff} weicht das getippte Ende um mehr als 15 s von den Strafen ab`].filter(Boolean);
+    toast(`Live-Erfassung: ${parts.join(', ') || 'nichts zu übernehmen'}.`, ['Rückgängig', () => { powerplay.restore(ppBefore); applyTags(before); const c = current(); if (c) fine = inferFine(c); update(); }]);
   }
 
   section.addEventListener('click', e => {

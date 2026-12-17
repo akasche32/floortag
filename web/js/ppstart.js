@@ -109,3 +109,44 @@ export function setPpStart(e, v) {
   const t = timeOf(e);
   state.ppStart[e.event_id] = Math.round(Math.max(v, t ?? 0) * 10) / 10;
 }
+
+// ===== Überzahl getippt (Live-Erfassung, Relive) =====
+// Der Tipp „Überzahl“ legt keine eigene Phase an: Über- und Unterzahl kommen aus den Strafen im Saisonmanager.
+// Er setzt nur den Spielbeginn nach der passenden Strafe des Gegners, also genau den Teil, der sonst geschätzt wird.
+export const PP_END_TOLERANCE = 15; // Sekunden, ab denen ein getipptes Ende als abweichend gilt
+
+// Ende der Überzahl in Videozeit, auch über anschließende Abschnitte desselben Teams (z. B. 5:3 → 5:4)
+function runEnd(ph, phases) {
+  let to = ph.to;
+  for (const x of phases) if (x.p === ph.p && x.team === ph.team && x.from === to) to = x.to;
+  return videoTimeAt(ph.p, to);
+}
+
+// Strafe des Gegners, nach der team bei Videozeit v in Überzahl spielt: höchstens 2 s nach v gepfiffen,
+// v vor dem Ende der Überzahl; von mehreren die letzte. Liefert { e, end, set } oder null.
+export function powerplayPenalty(team, v, phases = powerPlayPhases()) {
+  let best = null;
+  for (const e of events()) {
+    if (e.event_type !== 'penalty' || e.event_team === team) continue;
+    const ph = phaseOfPenalty(e, phases) || phaseAfterBreak(e, phases), t = timeOf(e);
+    if (!ph || ph.team !== team || t == null || t > v + 2) continue;
+    const end = runEnd(ph, phases);
+    if (end == null || v >= end) continue;
+    if (!best || t > best.t) best = { e, t, end };
+  }
+  return best && { e: best.e, end: best.end, set: state.ppStart[best.e.event_id] != null };
+}
+
+// Getippte Überzahlen übernehmen: [{ team, v, end }] → { set, unmatched, endOff }
+// set: Beginne gesetzt; unmatched: ohne passende Strafe; endOff: getipptes Ende weicht von den Strafen ab
+export function applyPowerplayStarts(list) {
+  const phases = powerPlayPhases(), out = { set: 0, unmatched: 0, endOff: 0 };
+  for (const x of list) {
+    const c = powerplayPenalty(x.team, x.v, phases);
+    if (!c) { out.unmatched++; continue; }
+    setPpStart(c.e, x.v);
+    out.set++;
+    if (x.end != null && Math.abs(x.end - c.end) > PP_END_TOLERANCE) out.endOff++;
+  }
+  return out;
+}

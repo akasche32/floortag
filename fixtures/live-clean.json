@@ -21,8 +21,9 @@
       { "id": "l10", "key": "mark", "team": "home", "outcome": "on", "at": 1765468905000 },
       { "id": "l11", "key": "free_hit", "team": "guest", "at": 1765468906000 },
       { "id": "l12", "key": "counter", "team": "nobody", "at": 1765468907000 },
-      { "id": "l13", "key": "penalty_shot", "team": "home", "outcome": "goal", "at": 1765468908000 }
+      { "id": "l13", "key": "penalty_shot", "team": "home", "outcome": "goal", "at": 1765468908000 },
+      { "id": "l14", "key": "powerplay", "team": "guest", "outcome": "on", "at": 1765468910000, "end": 1765469000000 }
     ]
   },
-  "expected": {"v":1,"game":58668,"device":"abc123","role":"all","clockOffset":250,"periods":[{"period":1,"start":1765468800000,"end":1765470600000},{"period":2,"start":1765471200000,"end":null}],"tags":[{"id":"l1","key":"shot","team":"home","outcome":"on","at":1765468865000},{"id":"l2","key":"faceoff","team":"guest","outcome":"guest","at":1765468870000},{"id":"l4","key":"turnover","team":"guest","outcome":null,"at":1765468900000},{"id":"l5","key":"empty_net","team":"home","outcome":null,"at":1765470500000,"end":null},{"id":"l10","key":"mark","team":null,"outcome":null,"at":1765468905000},{"id":"l11","key":"free_hit","team":"guest","outcome":null,"at":1765468906000},{"id":"l13","key":"penalty_shot","team":"home","outcome":null,"at":1765468908000}],"seq":13}
+  "expected": {"v":1,"game":58668,"device":"abc123","role":"all","clockOffset":250,"periods":[{"period":1,"start":1765468800000,"end":1765470600000},{"period":2,"start":1765471200000,"end":null}],"tags":[{"id":"l1","key":"shot","team":"home","outcome":"on","at":1765468865000},{"id":"l2","key":"faceoff","team":"guest","outcome":"guest","at":1765468870000},{"id":"l4","key":"turnover","team":"guest","outcome":null,"at":1765468900000},{"id":"l5","key":"empty_net","team":"home","outcome":null,"at":1765470500000,"end":null},{"id":"l10","key":"mark","team":null,"outcome":null,"at":1765468905000},{"id":"l11","key":"free_hit","team":"guest","outcome":null,"at":1765468906000},{"id":"l13","key":"penalty_shot","team":"home","outcome":null,"at":1765468908000},{"id":"l14","key":"powerplay","team":"guest","outcome":null,"at":1765468910000,"end":1765469000000}],"seq":14}
 }

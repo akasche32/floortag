@@ -76,6 +76,21 @@ test('Torhüter raus als Phase: offen, beenden', () => {
   assert.equal(live.tags[0].end, s(1160));
 });
 
+test('Überzahl als Phase: offen, endet am Drittelende, wird beim Umrechnen kein Katalog-Tag mit Ergebnis', () => {
+  let live = startPeriod(newLive(1, 'x'), s(0));
+  const r = addLiveTag(live, { key: 'powerplay', team: 'guest' }, s(300));
+  live = r.live;
+  assert.equal(openLivePhase(live, 'powerplay', 'guest').id, r.tag.id);
+  assert.equal(openLivePhase(live, 'powerplay', 'home'), null);
+  live = endPeriod(live, s(1200));
+  assert.equal(live.tags[0].end, s(1200));
+  const t = liveToTags(live, { periods: { 1: { start: 100 } } }).tags[0];
+  assert.equal(t.code, 'powerplay');
+  assert.equal(t.team, 'guest');
+  assert.equal(t.v, 400);
+  assert.equal(t.end, 1300);
+});
+
 test('Gerätekennung: sechs Zeichen aus a–z und 0–9', () => {
   assert.match(newDeviceId(), /^[a-z0-9]{6}$/);
   let i = 0;

@@ -28,7 +28,7 @@ import { hasFeature } from './features.js';
 import { onLocalChange } from './storage.js';
 import { toggleLineupPlayer } from './lineups.js';
 import { sceneUrl, parseScene, parseVideoParam, stripScene, canShareNative } from './scenelink.js';
-import { ppStartOf, setPpStart } from './ppstart.js';
+import { ppStartOf, setPpStart, applyPowerplayStarts } from './ppstart.js';
 import { installShortcuts, gameShortcuts } from './shortcuts.js';
 import { loadVocabulary } from './vocab.js';
 import { installTooltips } from './tooltip.js';
@@ -328,6 +328,12 @@ const livePanel = mountLivePanel($('#liveImport'), {
       ? { ...t, outcome: smPenaltyOutcome(t.team, t.v) } : t));
     ui.tagId = null; commitTags();
   },
+  // Getippte Überzahl: Spielbeginn nach der Strafe (Sync-Ebene); gespeichert wird mit applyTags danach
+  powerplay: {
+    apply: list => { const r = applyPowerplayStarts(list); if (r.set) commit(); return r; },
+    snapshot: () => ({ ...state.ppStart }),
+    restore: s => { state.ppStart = s; commit(); }
+  },
   toast: showToast
 });
 // „Wie live erfassen“: große Knöpfe neben dem Video, Tags an der Videozeit (Modus Analyse, Beta wie die Live-Erfassung)
@@ -337,6 +343,7 @@ const relive = mountRelive({
   names: () => ({ home: state.game.home_team_name, guest: state.game.guest_team_name }),
   short: teamShort,
   commit: commitTags,
+  commitSync: commit,
   toast: text => showToast(text),
   available: () => !!(state.game && ui.liveFeature && ui.mode === 'analysis' && !ui.shared && !state.sharedView && state.videoId)
 });

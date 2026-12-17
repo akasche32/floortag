@@ -30,6 +30,9 @@ export const LIVE_KEYS = {
   // Penalty ohne Ergebnis: das kommt beim Übernehmen aus dem Saisonmanager (smPenaltyOutcome in tags.js)
   penalty_shot: {},
   empty_net: { phase: true },
+  // Überzahl des Teams (Phase): wird kein Tag, sondern setzt beim Übernehmen den Spielbeginn nach der
+  // passenden Strafe des Gegners (state.ppStart, ppstart.js); Über- und Unterzahl selbst kommen aus den Strafen
+  powerplay: { phase: true },
   // Szene markieren: ohne Team
   mark: { neutral: true }
 };

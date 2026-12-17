@@ -5,16 +5,18 @@
 // Nur Modus Analyse und nur für freigeschaltete Accounts (wie die Live-Erfassung, features.js).
 import { state, ui } from './state.js';
 import { addTag, openPhase, updateTag, smPenaltyOutcome } from './tags.js';
-import { periodAtVideo } from './sync.js';
+import { periodAtVideo, timeOf } from './sync.js';
+import { powerplayPenalty, setPpStart } from './ppstart.js';
 import { fmt, fmtGame } from './format.js';
-import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml } from './livepad.js';
+import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml, showPpButton } from './livepad.js';
 
 const UNDO_MAX = 30;
 const PAD_KEYS = ['shot', 'faceoff', 'turnover'];
 
 // section: Bereich #relive, entry: Einstieg mit Knopf; player: { ready, now }; names(): { home, guest } (lang),
-// short(team): Kurzname; commit(): speichern und neu zeichnen; toast(text); available(): darf Relive gezeigt werden
-export function mountRelive({ section, entry, player, names, short, commit, toast, available }) {
+// short(team): Kurzname; commit(): speichern und neu zeichnen; commitSync(): Sync-Ebene speichern (Beginn nach Strafen);
+// toast(text); available(): darf Relive gezeigt werden
+export function mountRelive({ section, entry, player, names, short, commit, commitSync, toast, available }) {
   const $ = s => section.querySelector(s);
   let on = false, undo = [], shownPeriod;
 
@@ -45,6 +47,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
   function tap(t) {
     if (!player.ready()) { toast('Lade zuerst das Video, dann tippst du mit.'); return; }
     const v = player.now(), snapshot = JSON.parse(JSON.stringify(state.tags));
+    if (t.key === 'powerplay') { tapPowerplay(t.team, v); return; }
     // Penalty: Ergebnis aus dem Saisonmanager (verwandelte stehen dort, verschossene nicht)
     if (t.key === 'penalty_shot') t = { ...t, outcome: smPenaltyOutcome(t.team, v) };
     let text = padText(t, short);
@@ -65,10 +68,48 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
   function undoLast() {
     const u = undo.pop();
     if (!u) return;
-    state.tags = u.tags;
-    ui.tagId = null;
-    commit();
+    if (u.ppStart) { state.ppStart = u.ppStart; commitSync(); }
+    else { state.tags = u.tags; ui.tagId = null; commit(); }
     toast(`Zurückgenommen: ${u.text}`);
+  }
+
+  // Überzahl: kein eigener Tag. Über- und Unterzahl kommen aus den Strafen; der Tipp setzt den Spielbeginn
+  // nach der passenden Strafe des Gegners (sonst geschätzt). Läuft sie schon, nennt ein Tipp nur das Ende.
+  const other = team => (team === 'home' ? 'guest' : 'home');
+  function ppRunning(team, v) {
+    const c = powerplayPenalty(team, v);
+    return !!(c && c.set && state.ppStart[c.e.event_id] <= v + 0.5);
+  }
+  function tapPowerplay(team, v) {
+    if (ppRunning(other(team), v)) { toast(`${short(team)} spielt hier in Unterzahl (aus den Strafen).`); return; }
+    const c = powerplayPenalty(team, v);
+    if (!c) {
+      // Kurz nach dem Ende getippt (Ende der Überzahl): sagen, wann sie laut Strafen endete
+      const late = powerplayPenalty(team, v - 30);
+      if (late && late.end <= v) toast(`Überzahl ${short(team)} ist laut Saisonmanager bei ${fmt(late.end)} zu Ende.`);
+      else toast(`Keine Strafe gegen ${short(other(team))} passt zu dieser Stelle. Überzahl entsteht aus den Strafen im Saisonmanager.`);
+      return;
+    }
+    if (ppRunning(team, v) && v - state.ppStart[c.e.event_id] > 2) {
+      toast(`Überzahl ${short(team)} endet laut Saisonmanager bei ${fmt(c.end)}.`);
+      return;
+    }
+    const before = { ...state.ppStart };
+    setPpStart(c.e, v);
+    const at = periodAtVideo(timeOf(c.e));
+    const text = `Überzahl ${short(team)} ab hier`;
+    undo.push({ ppStart: before, text, when: fmt(v) });
+    if (undo.length > UNDO_MAX) undo.shift();
+    commitSync();
+    if (navigator.vibrate) navigator.vibrate(25);
+    toast(`${text} · ${fmt(v)} (Strafe ${short(other(team))}${at ? `, ${periodName(at.p)} ${fmtGame(Math.round(at.g))}` : ''})`);
+  }
+  function renderPp() {
+    if (!player.ready()) return;
+    const v = player.now(), run = { home: ppRunning('home', v), guest: ppRunning('guest', v) };
+    for (const team of ['home', 'guest']) {
+      showPpButton(section.querySelector(`.live-team[data-team="${team}"] [data-key="powerplay"]`), run[team], run[other(team)]);
+    }
   }
 
   // Abschnitt und Spielzeit an der aktuellen Stelle; ändert sich nur der Text, reicht tick()
@@ -102,6 +143,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
       en.classList.toggle('active', !!openTag);
       en.setAttribute('aria-pressed', openTag ? 'true' : 'false');
     }
+    renderPp();
     $('#reliveUndo').disabled = !undo.length;
     $('#reliveUndo').innerHTML = undoHtml(undo[undo.length - 1]);
   }
@@ -112,6 +154,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
     if (w.p !== shownPeriod) { render(); return; }
     $('#reliveState').textContent = w.text;
     $('#reliveClock').textContent = w.clock;
+    renderPp();
   }
 
   // Nach jedem renderAll: Einstieg zeigen oder verstecken, Relive verlassen, wenn es nicht mehr passt

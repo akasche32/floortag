@@ -5,7 +5,7 @@ import { state } from '../web/js/state.js';
 import { events } from '../web/js/game.js';
 import { timeOf } from '../web/js/sync.js';
 import { buildClips } from '../web/js/export.js';
-import { ppDelayEstimate, phaseOfPenalty, ppStartOf, setPpStart } from '../web/js/ppstart.js';
+import { ppDelayEstimate, phaseOfPenalty, ppStartOf, setPpStart, powerplayPenalty, applyPowerplayStarts } from '../web/js/ppstart.js';
 import { buildSyncFile, applySyncFile } from '../web/js/storage.js';
 import { setup } from './helpers.js';
 
@@ -109,4 +109,23 @@ test('Gesetzter Beginn nach dem Ende der Phase: Pfiff gilt, Warnung, nicht im Du
   assert.equal(ppStartPlacement(e), 'afterEnd');
   assert.deepEqual(ppGaps(), []);
   assert.deepEqual(box(), raw); // beim Pfiff wie ohne Abstand, keine 1-s-Szene
+});
+
+test('Überzahl getippt: passende Strafe des Gegners, Beginn wird gesetzt', () => {
+  synced();
+  const [first, second] = pens(); // 1. Dr. 18:45 Strafe Gast, 2. Dr. 16:49 Strafe Heim
+  const t1 = timeOf(first), t2 = timeOf(second);
+  // Heim spielt nach der Strafe des Gasts in Überzahl
+  assert.equal(powerplayPenalty('home', t1 + 40).e, first);
+  assert.equal(powerplayPenalty('home', t1 + 40).set, false);
+  assert.equal(powerplayPenalty('guest', t1 + 40), null);      // Gast ist in Unterzahl
+  assert.equal(powerplayPenalty('home', t1 - 30), null);       // vor der Strafe
+  assert.equal(powerplayPenalty('guest', t2 + 30).e, second);
+  assert.equal(powerplayPenalty('guest', t2 + 700), null);     // vorbei (Drittelpause)
+  const r = applyPowerplayStarts([{ team: 'home', v: t1 + 40, end: null }, { team: 'home', v: t1 - 300, end: null },
+    { team: 'guest', v: t2 + 30, end: t2 + 30 + 2000 }]);
+  assert.deepEqual(r, { set: 2, unmatched: 1, endOff: 1 });
+  assert.equal(state.ppStart[first.event_id], Math.round((t1 + 40) * 10) / 10);
+  assert.equal(powerplayPenalty('home', t1 + 50).set, true);
+  state.ppStart = {};
 });

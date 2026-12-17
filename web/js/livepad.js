@@ -38,7 +38,9 @@ export function padTeamHtml(team, name, { heading = 'h2', idPrefix = 'live' } = 
     <button type="button" data-key="turnover">Ball&shy;gewinn</button>
     <button type="button" data-key="free_hit">Frei&shy;schlag</button>
     <button type="button" data-key="counter">Konter</button>
-    <button type="button" data-key="penalty_shot" class="live-penalty">Penalty</button>
+    <button type="button" data-key="penalty_shot">Penalty</button>
+    <!-- Überzahl: erster Tipp beim Spielbeginn nach der Strafe, zweiter beim Ende; beim Gegner steht dann „Unterzahl“ -->
+    <button type="button" data-key="powerplay" class="live-phase live-pp" aria-pressed="false">Überzahl</button>
   </div>
   <p class="live-count" data-count></p>
 </section>`;
@@ -70,7 +72,24 @@ export function padText({ key, team, outcome }, short) {
   if (key === 'counter') return `Konter ${s}`;
   if (key === 'penalty_shot') return `Penalty ${s}${outcome === 'goal' ? ' verwandelt' : outcome === 'miss' ? ' nicht verwandelt' : ''}`;
   if (key === 'empty_net') return `Torhüter raus ${s}`;
+  if (key === 'powerplay') return `Überzahl ${s}`;
   return key;
+}
+
+// Anzeige des Überzahl-Knopfs: own = Überzahl dieses Teams läuft, opp = Überzahl des Gegners läuft
+export function ppButton(own, opp) {
+  if (own) return { text: 'Überzahl läuft', state: 'active' };
+  if (opp) return { text: 'Unterzahl', state: 'minus' };
+  return { text: 'Überzahl', state: '' };
+}
+// Auf einen Knopf anwenden (live.html und Relive)
+export function showPpButton(button, own, opp) {
+  if (!button) return;
+  const b = ppButton(own, opp);
+  button.textContent = b.text;
+  button.classList.toggle('active', b.state === 'active');
+  button.classList.toggle('minus', b.state === 'minus');
+  button.setAttribute('aria-pressed', b.state === 'active' ? 'true' : 'false');
 }
 
 // Zählung je Team aus { key, team, outcome }

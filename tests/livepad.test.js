@@ -1,7 +1,7 @@
 // Knöpfe zum Mittippen (web/js/livepad.js), gemeinsam für live.html und „Wie live erfassen“
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { padTeamHtml, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml } from '../web/js/livepad.js';
+import { padTeamHtml, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml, ppButton } from '../web/js/livepad.js';
 
 const short = t => (t === 'home' ? 'BAL' : 'TVEH');
 
@@ -55,4 +55,12 @@ test('Rückgängig nennt den letzten Tipp', () => {
   assert.equal(undoHtml(undefined), 'Rückgängig');
   assert.match(undoHtml({ text: 'Tor BAL', when: '12:34' }), /Rückgängig<span class="live-undo-what">Tor BAL · 12:34<\/span>/);
   assert.match(undoHtml({ text: '<b>' }), /&lt;b&gt;/);
+});
+
+test('Überzahl-Knopf: Text und Zustand, beim Gegner Unterzahl', () => {
+  assert.equal(padText({ key: 'powerplay', team: 'home' }, short), 'Überzahl BAL');
+  assert.match(padTeamHtml('home', 'Heim'), /data-key="powerplay"[^>]*>Überzahl</);
+  assert.deepEqual(ppButton(false, false), { text: 'Überzahl', state: '' });
+  assert.deepEqual(ppButton(true, false), { text: 'Überzahl läuft', state: 'active' });
+  assert.deepEqual(ppButton(false, true), { text: 'Unterzahl', state: 'minus' });
 });
