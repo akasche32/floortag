@@ -1,7 +1,7 @@
 // Knöpfe zum Mittippen (web/js/livepad.js), gemeinsam für live.html und „Wie live erfassen“
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { padTeamHtml, padText, padCounts, countText, periodName } from '../web/js/livepad.js';
+import { padTeamHtml, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml } from '../web/js/livepad.js';
 
 const short = t => (t === 'home' ? 'BAL' : 'TVEH');
 
@@ -42,4 +42,17 @@ test('Neue Knöpfe: Freischlag, Konter, Szene markieren', () => {
   assert.equal(padText({ key: 'free_hit', team: 'home' }, short), 'Freischlag BAL');
   assert.equal(padText({ key: 'counter', team: 'guest' }, short), 'Konter TVEH');
   assert.equal(padText({ key: 'mark', team: null }, () => { throw new Error('kein Team'); }), 'Szene markiert');
+});
+
+test('Seiten tauschen: Schlüssel je Spiel und Meldung', () => {
+  assert.equal(SWAP_KEY(58668), 'floortag-liveswap:58668');
+  assert.equal(SWAP_KEY('58668'), SWAP_KEY(58668));
+  assert.equal(swapText(false, 'BAL', 'TVEH'), 'Links BAL, rechts TVEH');
+  assert.equal(swapText(true, 'BAL', 'TVEH'), 'Links TVEH, rechts BAL');
+});
+
+test('Rückgängig nennt den letzten Tipp', () => {
+  assert.equal(undoHtml(undefined), 'Rückgängig');
+  assert.match(undoHtml({ text: 'Tor BAL', when: '12:34' }), /Rückgängig<span class="live-undo-what">Tor BAL · 12:34<\/span>/);
+  assert.match(undoHtml({ text: '<b>' }), /&lt;b&gt;/);
 });

@@ -956,7 +956,13 @@ main.terms-page h2 { margin-top: 1.4rem; }
 .live-team button.live-phase.active { background: var(--estimate); border-color: var(--estimate); color: var(--on-badge); }
 .live-count { margin: auto 0 0; font-size: .78rem; color: var(--muted); line-height: 1.3; }
 .live-bottom { display: flex; gap: .6rem; }
-.live-bottom .btn { flex: 1; min-height: 48px; font-size: 1rem; }
+.live-teams.swapped > .live-team[data-team="home"] { order: 2; }
+.live-bottom .btn { flex: 1; min-height: 48px; font-size: 1rem; min-width: 0; }
+.live-bottom .btn:has(.live-undo-what) { flex: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; padding-block: .25rem; }
+/* Live-Seite (Handy): „Rückgängig“ mit Vorschau in einer eigenen Zeile, darunter Seiten tauschen und Liste */
+.live-pad .live-bottom { flex-wrap: wrap; }
+.live-pad .live-bottom #undoBtn { flex: 1 1 100%; }
+.live-undo-what { display: block; max-width: 100%; font-size: .78rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-toast { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translate(-50%, 1rem); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; background: var(--ink); color: var(--bg); padding: .55rem .9rem; border-radius: 8px; max-width: 90vw; font-weight: 600; z-index: 10; }
 .live-toast.show { opacity: 1; transform: translate(-50%, 0); }
 .live-list h2 { font-size: 1rem; margin: .4rem 0; }

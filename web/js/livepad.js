@@ -3,6 +3,19 @@
 // direkt in die Tag-Ebene (main.js). Schlüssel und Ergebnisse wie im Katalog (tags.js).
 import { esc } from './format.js';
 
+// Seiten tauschen: Team-Hälften wie in der Halle anordnen, nur die Anzeige ändert sich (CSS order).
+// Je Spiel im Browser gemerkt, gemeinsam für live.html und Relive.
+export const SWAP_KEY = game => `floortag-liveswap:${game}`;
+export const SWAP_LABEL = '⇄ Seiten tauschen';
+export function swapText(on, home, guest) {
+  return on ? `Links ${guest}, rechts ${home}` : `Links ${home}, rechts ${guest}`;
+}
+
+// Rückgängig mit Vorschau: Der Knopf nennt, was er zurücknimmt (letzter Eintrag des Stapels mit text und when).
+export function undoHtml(u) {
+  return u ? `Rückgängig<span class="live-undo-what">${esc(u.text)}${u.when ? ` · ${esc(u.when)}` : ''}</span>` : 'Rückgängig';
+}
+
 export const SHOT_TEXT = { on: 'aufs Tor', off: 'daneben', blocked: 'geblockt', goal: 'Tor' };
 
 // Eine Teamhälfte mit großen Knöpfen. heading: Element der Überschrift (h2 auf live.html, h3 in der Spielansicht)

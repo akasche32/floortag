@@ -7,7 +7,7 @@ import { state, ui } from './state.js';
 import { addTag, openPhase, updateTag, smPenaltyOutcome } from './tags.js';
 import { periodAtVideo } from './sync.js';
 import { fmt, fmtGame } from './format.js';
-import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName } from './livepad.js';
+import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml } from './livepad.js';
 
 const UNDO_MAX = 30;
 const PAD_KEYS = ['shot', 'faceoff', 'turnover'];
@@ -27,6 +27,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
     $('#reliveTeams').innerHTML = padTeamHtml('home', n.home, { heading: 'h3', idPrefix: 'relive' })
       + padTeamHtml('guest', n.guest, { heading: 'h3', idPrefix: 'relive' });
     $('#reliveMark').innerHTML = padMarkHtml();
+    showSwap(readSwap());
     section.hidden = false;
     document.body.classList.add('relive');
     render();
@@ -53,7 +54,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
       else addTag({ code: 'empty_net', v, team: t.team });
     } else addTag({ code: t.key, v, team: t.team, outcome: t.outcome }); // markierte Szene: neutral, ohne Team (Katalog)
     if (hasPeriods() && !periodAtVideo(v)) text += ' (außerhalb der Drittel)';
-    undo.push({ tags: snapshot, text });
+    undo.push({ tags: snapshot, text, when: fmt(v) });
     if (undo.length > UNDO_MAX) undo.shift();
     ui.tagId = null;
     commit();
@@ -102,6 +103,7 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
       en.setAttribute('aria-pressed', openTag ? 'true' : 'false');
     }
     $('#reliveUndo').disabled = !undo.length;
+    $('#reliveUndo').innerHTML = undoHtml(undo[undo.length - 1]);
   }
 
   function tick() {
@@ -120,8 +122,23 @@ export function mountRelive({ section, entry, player, names, short, commit, toas
     else render();
   }
 
+  // Seiten tauschen wie auf live.html: nur die Anzeige, je Spiel gemerkt
+  const swapKey = () => SWAP_KEY(state.game && state.game.id);
+  function readSwap() { try { return localStorage.getItem(swapKey()) === '1'; } catch (e) { return false; } }
+  function showSwap(on) {
+    $('#reliveTeams').classList.toggle('swapped', on);
+    $('#reliveSwap').setAttribute('aria-pressed', String(on));
+    return on;
+  }
+  function toggleSwap() {
+    const on = showSwap(!$('#reliveTeams').classList.contains('swapped'));
+    try { if (on) localStorage.setItem(swapKey(), '1'); else localStorage.removeItem(swapKey()); } catch (e) { /* nur Anzeige */ }
+    toast(swapText(on, short('home'), short('guest')));
+  }
+
   section.addEventListener('click', e => {
     if (e.target.closest('#reliveDone')) { close(); return; }
+    if (e.target.closest('#reliveSwap')) { toggleSwap(); return; }
     if (e.target.closest('#reliveUndo')) { undoLast(); return; }
     const t = padTap(e.target.closest('button[data-key]'));
     if (t) tap(t);

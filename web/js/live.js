@@ -8,7 +8,7 @@ import {
   newLive, newDeviceId, cleanLive, startPeriod, endPeriod, addLiveTag, removeLiveTag, runningPeriod,
   openLivePhase, endLivePhase, livePeriodAt, liveSummary
 } from './livesync.js';
-import { padTeamHtml, padMarkHtml, padTap, padText, countText, periodName } from './livepad.js';
+import { padTeamHtml, padMarkHtml, padTap, padText, countText, periodName, SWAP_KEY, swapText, undoHtml } from './livepad.js';
 import { esc } from './format.js';
 import { hasFeature } from './features.js';
 import { rememberReturn } from './account.js';
@@ -121,7 +121,7 @@ function since(ms) {
 // ----- Ändern mit Rückgängig -----
 
 function change(next, text) {
-  undo.push({ live, text });
+  undo.push({ live, text, when: clockTime(Date.now()) });
   if (undo.length > UNDO_MAX) undo.shift();
   live = next;
   save();
@@ -177,6 +177,7 @@ function render() {
     en.setAttribute('aria-pressed', open ? 'true' : 'false');
   }
   $('#undoBtn').disabled = !undo.length;
+  $('#undoBtn').innerHTML = undoHtml(undo[undo.length - 1]);
   if (!$('#liveList').hidden) renderList();
   renderSync();
 }
@@ -276,6 +277,7 @@ async function open(id) {
   $('#liveMatch').textContent = `${game.homeShort} – ${game.guestShort}`;
   $('#liveTeams').innerHTML = padTeamHtml('home', game.home) + padTeamHtml('guest', game.guest);
   $('#liveMark').innerHTML = padMarkHtml();
+  showSwap(localStorage.getItem(SWAP_KEY(id)) === '1');
   $('#livePick').hidden = true;
   $('#livePad').hidden = false;
   pushInfo = { at: null, problem: null };
@@ -293,6 +295,19 @@ $('#pickForm').addEventListener('submit', e => {
 });
 $('#livePad').addEventListener('click', e => { if (e.target.closest('.live-team, .live-markbtn')) onPad(e); });
 $('#periodBtn').addEventListener('click', onPeriod);
+
+// Seiten tauschen: nur die Anzeige, je Spiel gemerkt (gemeinsam mit „Wie live erfassen“)
+function showSwap(on) {
+  $('#liveTeams').classList.toggle('swapped', on);
+  $('#swapBtn').setAttribute('aria-pressed', String(on));
+  return on;
+}
+$('#swapBtn').addEventListener('click', () => {
+  if (!game) return;
+  const on = showSwap(!$('#liveTeams').classList.contains('swapped'));
+  try { if (on) localStorage.setItem(SWAP_KEY(game.id), '1'); else localStorage.removeItem(SWAP_KEY(game.id)); } catch (e) { /* nur Anzeige */ }
+  toast(swapText(on, game.homeShort, game.guestShort));
+});
 $('#undoBtn').addEventListener('click', undoLastChange);
 $('#listBtn').addEventListener('click', () => {
   const list = $('#liveList');
