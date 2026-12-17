@@ -338,8 +338,8 @@ const livePanel = mountLivePanel($('#liveImport'), {
 });
 // „Wie live erfassen“: große Knöpfe neben dem Video, Tags an der Videozeit (Modus Analyse, Beta wie die Live-Erfassung)
 const relive = mountRelive({
-  section: $('#relive'), entry: $('#reliveEntry'),
-  player: { ready: yt.isReady, now: yt.now },
+  section: $('#relive'), entry: $('#reliveEntry'), track: $('#reliveTrack'),
+  player: { ready: yt.isReady, now: yt.now, seek: yt.seek, duration: yt.duration },
   names: () => ({ home: state.game.home_team_name, guest: state.game.guest_team_name }),
   short: teamShort,
   commit: commitTags,

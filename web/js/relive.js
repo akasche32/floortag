@@ -5,18 +5,22 @@
 // Nur Modus Analyse und nur für freigeschaltete Accounts (wie die Live-Erfassung, features.js).
 import { state, ui } from './state.js';
 import { addTag, openPhase, updateTag, smPenaltyOutcome } from './tags.js';
-import { periodAtVideo, timeOf } from './sync.js';
-import { powerplayPenalty, setPpStart } from './ppstart.js';
+import { periodAtVideo, timeOf, suggestEnd, videoTimeAt } from './sync.js';
+import { powerplayPenalty, setPpStart, phaseStart, ppDelayEstimate } from './ppstart.js';
+import { powerPlayPhases } from './phases.js';
+import { events, describe } from './game.js';
+import { codeOf } from './tags.js';
+import { trackModel, trackRange, jumpTargets, trackHtml, LEAD } from './relivetrack.js';
 import { fmt, fmtGame } from './format.js';
 import { padTeamHtml, padMarkHtml, padTap, padText, padCounts, countText, periodName, SWAP_KEY, swapText, undoHtml, showPpButton } from './livepad.js';
 
 const UNDO_MAX = 30;
 const PAD_KEYS = ['shot', 'faceoff', 'turnover'];
 
-// section: Bereich #relive, entry: Einstieg mit Knopf; player: { ready, now }; names(): { home, guest } (lang),
+// section: Bereich #relive, entry: Einstieg mit Knopf; track: Zeitleiste #reliveTrack; player: { ready, now, seek, duration }; names(): { home, guest } (lang),
 // short(team): Kurzname; commit(): speichern und neu zeichnen; commitSync(): Sync-Ebene speichern (Beginn nach Strafen);
 // toast(text); available(): darf Relive gezeigt werden
-export function mountRelive({ section, entry, player, names, short, commit, commitSync, toast, available }) {
+export function mountRelive({ section, entry, track, player, names, short, commit, commitSync, toast, available }) {
   const $ = s => section.querySelector(s);
   let on = false, undo = [], shownPeriod;
 
@@ -31,6 +35,7 @@ export function mountRelive({ section, entry, player, names, short, commit, comm
     $('#reliveMark').innerHTML = padMarkHtml();
     showSwap(readSwap());
     section.hidden = false;
+    track.hidden = false;
     document.body.classList.add('relive');
     render();
     // Hochkant (Handy, Tablet): Video oben an den Rand, darunter die Knöpfe
@@ -41,6 +46,7 @@ export function mountRelive({ section, entry, player, names, short, commit, comm
     if (!on) return;
     on = false; undo = [];
     section.hidden = true;
+    track.hidden = true;
     document.body.classList.remove('relive');
   }
 
@@ -144,6 +150,7 @@ export function mountRelive({ section, entry, player, names, short, commit, comm
       en.setAttribute('aria-pressed', openTag ? 'true' : 'false');
     }
     renderPp();
+    renderTrack();
     $('#reliveUndo').disabled = !undo.length;
     $('#reliveUndo').innerHTML = undoHtml(undo[undo.length - 1]);
   }
@@ -155,7 +162,68 @@ export function mountRelive({ section, entry, player, names, short, commit, comm
     $('#reliveState').textContent = w.text;
     $('#reliveClock').textContent = w.clock;
     renderPp();
+    moveHead();
   }
+
+  // ----- Zeitleiste: Tags im Abschnitt an der aktuellen Stelle, Sprünge, Spuren je Code -----
+  const TRACK_KEY = 'floortag:relive-track';
+  let trackOpen = false, range = null;
+  try { trackOpen = localStorage.getItem(TRACK_KEY) === '1'; } catch (e) { /* nur Anzeige */ }
+  const tagText = t => {
+    const s = padText({ key: t.code, team: t.team, outcome: t.outcome }, short);
+    return `${s === t.code ? `${(codeOf(t.code) || {}).label || t.code}${t.team ? ` ${short(t.team)}` : ''}` : s} · ${fmt(t.v)}`;
+  };
+  function ppBands() {
+    const out = [], delay = ppDelayEstimate();
+    for (const ph of powerPlayPhases()) {
+      const raw = videoTimeAt(ph.p, ph.from), b = videoTimeAt(ph.p, ph.to);
+      if (raw == null || b == null || b <= raw) continue;
+      const a = phaseStart(ph, raw, b, delay);
+      if (a < b) out.push({ team: ph.team, a, b });
+    }
+    return out;
+  }
+  function smEvents() {
+    return events().filter(e => e.event_type === 'goal' || e.event_type === 'penalty')
+      .map(e => ({ id: e.event_id, kind: e.event_type, team: e.event_team, v: timeOf(e), text: `${describe(e).text} · ${fmt(timeOf(e) ?? 0)}` }))
+      .filter(e => e.v != null);
+  }
+  function renderTrack() {
+    if (!on || !player.ready()) { track.innerHTML = ''; return; }
+    const v = player.now();
+    range = trackRange(state.periods, v, player.duration(), suggestEnd);
+    const model = trackModel(state.tags, range, { labelOf: c => (codeOf(c) || {}).label || c, pp: trackOpen ? ppBands() : [], events: trackOpen ? smEvents() : [] });
+    const jumps = jumpTargets(state.periods, state.tags, periodName);
+    track.innerHTML = trackHtml(model, { title: range.p != null ? periodName(range.p) : 'Ganzes Video', jumps, current: range.p, now: v, open: trackOpen, text: tagText })
+      + (jumps.periods.length ? '' : '<p class="note">Setz im Modus Sync die Drittelgrenzen, dann springst du hier von Drittel zu Drittel.</p>');
+  }
+  // Im Takt nur den Abspielkopf verschieben; neuer Abschnitt → neu zeichnen
+  function moveHead() {
+    if (!range || !player.ready()) return;
+    const v = player.now(), r = trackRange(state.periods, v, player.duration(), suggestEnd);
+    if (r.p !== range.p || r.a !== range.a) { renderTrack(); return; }
+    const x = Math.min(1, Math.max(0, (v - range.a) / Math.max(1, range.b - range.a)));
+    track.querySelectorAll('[data-track-head]').forEach(h => { h.style.left = `${x * 100}%`; });
+  }
+  track.addEventListener('click', e => {
+    if (!player.ready()) return;
+    const jump = e.target.closest('[data-track-jump]');
+    if (jump) { player.seek(Number(jump.dataset.trackJump)); setTimeout(render, 300); return; }
+    if (e.target.closest('[data-track-toggle]')) {
+      trackOpen = !trackOpen;
+      try { if (trackOpen) localStorage.setItem(TRACK_KEY, '1'); else localStorage.removeItem(TRACK_KEY); } catch (err) { /* nur Anzeige */ }
+      renderTrack();
+      return;
+    }
+    const pin = e.target.closest('[data-track-v]');
+    if (pin) { player.seek(Math.max(0, Number(pin.dataset.trackV) - LEAD)); setTimeout(render, 300); return; }
+    const bar = e.target.closest('[data-track-bar]');
+    if (bar && range) {
+      const r = bar.getBoundingClientRect();
+      player.seek(range.a + (e.clientX - r.left) / r.width * (range.b - range.a));
+      setTimeout(render, 300);
+    }
+  });
 
   // Nach jedem renderAll: Einstieg zeigen oder verstecken, Relive verlassen, wenn es nicht mehr passt
   function update() {

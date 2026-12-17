@@ -19,6 +19,7 @@ Stand 17.12.2026. Ziel: Fehler finden, bevor die Live-Erfassung in der Halle lä
 5a. Zu einer Strafe spulen, „Überzahl“ beim Team mit mehr Spielern tippen, sobald wieder gespielt wird. Erwartet: Meldung „Überzahl … ab hier“ mit der Strafe, der Knopf leuchtet „Überzahl läuft“, beim Gegner steht „Unterzahl“. Nach „Fertig“ zeigt die Zeile der Strafe den gesetzten Beginn. „Überzahl“ ohne passende Strafe: Hinweis, nichts ändert sich.
 6. „Szene markieren“: Meldung „Szene markiert“, in der Tag-Liste ohne Team.
 7. „Rückgängig“ mehrmals: nimmt der Reihe nach zurück, am Ende ausgegraut.
+7a. Zeitleiste unter dem Video: Marken erscheinen sofort, „erfasst bis“ wächst mit. „2. Drittel“ springt kurz vor den Anpfiff, „Weiter bei …“ zum letzten Tag, ein Tipp auf eine Marke kurz vor den Tag. „Alle Spuren“ zeigt je Code eine Spur, dazu Überzahl, Tore und Strafen.
 8. „Fertig“ (bzw. Esc an der Tastatur): normale Ansicht, im Reiter „Tags“ stehen alle Tipps an der richtigen Stelle. Zwei, drei Tags anklicken: Springt das Video an die erwartete Szene?
 9. Modus Sync und zurück, Seite neu laden: Tags sind noch da, Relive ist zu.
 10. Auf dem Mac dasselbe Spiel öffnen: Die Tags kommen über den Account an.
