@@ -1063,6 +1063,9 @@ main.terms-page h2 { margin-top: 1.4rem; }
 body.relive #app > .side,
 body.relive #app > .stage > :is(.videorow, .strip, .shotbar, .tagbar, .periods, .keys, .relive-entry) { display: none !important; }
 body.relive #app { grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .6rem; }
+/* Kopfzeile nur mit dem Spiel: Ansicht und Teilen braucht es beim Mittippen nicht, „Fertig“ führt zurück */
+body.relive .topbar .header-actions { display: none; }
+body.relive .topbar { padding-block: .4rem; }
 body.relive #app > .stage { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: .2rem; }
 body.relive .transport { margin: .4rem 0 0; }
 /* Video so groß wie möglich, aber mit Bedienleiste und Knöpfen im Bild */
@@ -1076,7 +1079,7 @@ body.relive .player-wrap { width: min(100%, calc((100dvh - 24rem) * 16 / 9)); mi
   .rt-row { grid-template-columns: 6rem auto minmax(0, 1fr) auto; }
 }
 @media (orientation: landscape) and (min-width: 760px) {
-  body.relive #app { grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); align-items: start; }
+  body.relive #app { grid-template-columns: minmax(0, 1.9fr) minmax(19rem, 1fr); align-items: start; }
   body.relive #app > .stage { position: sticky; top: .6rem; }
   /* Unter dem Video die Zeitleiste; aufgeklappt scrollt die linke Spalte für sich */
   body.relive .player-wrap { width: min(100%, calc((100dvh - 16rem) * 16 / 9)); }
@@ -1093,10 +1096,21 @@ body.relive .player-wrap { width: min(100%, calc((100dvh - 24rem) * 16 / 9)); mi
   .rt-rows { max-height: 7.5rem; overflow-y: auto; }
   /* Video möglichst über die volle Breite (ab etwa 1150 px Höhe, z. B. iPad 820 × 1180), auf kleineren Tablets
      so groß, dass Zeitleiste und Knöpfe darunter ohne Scrollen ins Bild passen (42rem für alles außer dem Video) */
-  body.relive .player-wrap { width: min(100%, calc((100dvh - 42rem) * 16 / 9)); }
-  /* Spuren aufgeklappt: Video um deren Höhe kleiner */
-  body.relive:has(.rt-rows) .player-wrap { width: min(100%, calc((100dvh - 52rem) * 16 / 9)); }
+  body.relive .player-wrap { width: min(100%, calc((100dvh - 40.8rem) * 16 / 9)); }
+  /* Spuren bzw. Trimm-Editor aufgeklappt (zum Nachsehen, nicht zum Mittippen): Video bleibt groß, die Seite
+     scrollt normal statt das Video oben festzuhalten, damit die Knöpfe erreichbar bleiben */
+  body.relive:has(.rt-rows, .rt-trim) #app > .stage { position: static; }
   .relive .live-group { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .relive .live-group.live-play { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .relive .live-team button { min-height: 52px; padding: .2rem; line-height: 1.15; }
+  /* Platz fürs Video: Überschriften der Gruppen weg (Schuss oben, Spiel darunter), Zeitleiste flacher, Hinweis weg */
+  .relive .live-grouplabel { display: none; }
+  body.relive .relive-note { display: none; }
+  .relive-track .rt-bar:not(.small) { height: 36px; }
+  /* Bedienleiste in einer Zeile (±30 s ersetzt die Zeitleiste) */
+  body.relive .transport :is([data-seek="-30"], [data-seek="30"]) { display: none; }
+  /* Videozeit steht schon links unter dem Video; Abstände enger */
+  #reliveClock { display: none; }
+  body.relive .relive { gap: .4rem; }
+  body.relive .relive .live-status .btn { padding-block: .3rem; }
 }
