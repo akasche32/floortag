@@ -1,4 +1,4 @@
-// ===== Open Floorball Vocabulary (https://github.com/jarse32/Open-Floorball-Vocabulary) =====
+// ===== Open Floorball Vocabulary (https://github.com/akasche32/Open-Floorball-Vocabulary) =====
 // Eingebunden als feste Release-Version in web/vocab/ (CC0), aktualisiert nur über scripts/update-vocabulary.sh.
 // Zur Laufzeit wird nichts von GitHub geladen.
 export const VOCAB_VERSION = '0.3.0';
