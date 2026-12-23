@@ -5,7 +5,7 @@
 set -euo pipefail
 TAG="${1:?Release-Tag angeben, z. B. v0.1.2}"
 VER="${TAG#v}"
-REPO="jarse32/Open-Floorball-Vocabulary"
+REPO="akasche32/Open-Floorball-Vocabulary"
 SRC="vocabulary/floorball-goals.json"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/web/vocab/floorball-goals-$VER.json"

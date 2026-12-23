@@ -50,7 +50,7 @@ Jede Szene lässt sich trimmen (Nachtrag „Szene · Trimmen“, in Relive Tipp 
 
 ## Open Floorball Vocabulary
 
-FloorTag nutzt die Begriffe des [Open Floorball Vocabulary](https://github.com/jarse32/Open-Floorball-Vocabulary), wo es passt. Eingebunden ist eine feste Release-Version als Kopie in `web/vocab/` (aktuell 0.3.0), aktualisiert mit `npm run vocab -- v0.3.1`; zur Laufzeit wird nichts von GitHub geladen. Im Export steht der Begriff als Label „Vokabular“ am Clip des handelnden Teams, die Tag-Datei nennt die Version (`vocabulary`).
+FloorTag nutzt die Begriffe des [Open Floorball Vocabulary](https://github.com/akasche32/Open-Floorball-Vocabulary), wo es passt. Eingebunden ist eine feste Release-Version als Kopie in `web/vocab/` (aktuell 0.3.0), aktualisiert mit `npm run vocab -- v0.3.1`; zur Laufzeit wird nichts von GitHub geladen. Im Export steht der Begriff als Label „Vokabular“ am Clip des handelnden Teams, die Tag-Datei nennt die Version (`vocabulary`).
 
 | Schlüssel | Begriff im Vokabular |
 |---|---|

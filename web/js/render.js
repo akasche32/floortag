@@ -666,7 +666,7 @@ export function goalDescHtml(e, situations, { nav = true } = {}) {
     ${rows}
     ${raws ? `<div class="gd-raws">${raws}</div>` : ''}
     ${Object.keys(own).length ? '<button class="btn small quiet" data-gd-clear>Beschreibung löschen</button>' : ''}
-    <span class="hint">Begriffe aus dem <a href="https://jarse32.github.io/Open-Floorball-Vocabulary/?lang=de" target="_blank" rel="noopener">Open Floorball Vocabulary</a> ${esc(vocab.version)}. Fährst du mit der Maus über einen Begriff oder eine Frage, siehst du die Definition.</span>
+    <span class="hint">Begriffe aus dem <a href="https://akasche32.github.io/Open-Floorball-Vocabulary/?lang=de" target="_blank" rel="noopener">Open Floorball Vocabulary</a> ${esc(vocab.version)}. Fährst du mit der Maus über einen Begriff oder eine Frage, siehst du die Definition.</span>
   </div>`;
 }
 
